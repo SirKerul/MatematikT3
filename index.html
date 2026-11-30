@@ -1,0 +1,2925 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Pulau Kira-Kira 3D | Matematik Tahun 3</title>
+
+    <!-- Fonts: Fredoka (comel & bulat untuk kartun) & Nunito (mudah dibaca oleh kanak-kanak) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js untuk Grafik 3D & Tone.js untuk Kesan Bunyi Ceria -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+
+    <style>
+        /* =========================================================
+           GAYA ASAS & TEMA KARTUN CERIA (KHAS LANDSCAPE MOBILE)
+           ========================================================= */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #7dd3fc;
+            font-family: 'Nunito', sans-serif;
+            touch-action: none;
+        }
+
+        h1, h2, h3, .font-cartoon {
+            font-family: 'Fredoka', cursive, sans-serif;
+        }
+
+        /* Kanvas 3D penuh skrin */
+        #game-canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        #game-canvas-container canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Butang gaya kartun 3D "Bouncy & Glossy" */
+        .btn-cartoon {
+            position: relative;
+            font-family: 'Fredoka', sans-serif;
+            border: 3px solid #ffffff;
+            border-radius: 9999px;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.22), 0 10px 20px rgba(0, 0, 0, 0.18);
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .btn-cartoon::after {
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 12%;
+            width: 76%;
+            height: 36%;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.55), rgba(255,255,255,0.05));
+            border-radius: 9999px;
+            pointer-events: none;
+        }
+
+        .btn-cartoon:active {
+            transform: translateY(4px) scale(0.96);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22), 0 4px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-yellow {
+            background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+            color: #451a03;
+        }
+
+        .btn-green {
+            background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+            color: #ffffff;
+            text-shadow: 0 2px 0 rgba(0,0,0,0.25);
+        }
+
+        .btn-blue {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            color: #ffffff;
+            text-shadow: 0 2px 0 rgba(0,0,0,0.25);
+        }
+
+        .btn-pink {
+            background: linear-gradient(180deg, #f472b6 0%, #db2777 100%);
+            color: #ffffff;
+            text-shadow: 0 2px 0 rgba(0,0,0,0.25);
+        }
+
+        .btn-purple {
+            background: linear-gradient(180deg, #c084fc 0%, #9333ea 100%);
+            color: #ffffff;
+            text-shadow: 0 2px 0 rgba(0,0,0,0.25);
+        }
+
+        /* Kad gaya kaca berkrim kartun */
+        .panel-cartoon {
+            background: rgba(255, 253, 245, 0.96);
+            border: 4px solid #ffffff;
+            border-radius: 26px;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28), 0 6px 0 rgba(203, 213, 225, 0.9);
+        }
+
+        /* Animasi lembut */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.75), 0 6px 0 rgba(0,0,0,0.22); }
+            50% { transform: scale(1.06); box-shadow: 0 0 0 14px rgba(250, 204, 21, 0), 0 6px 0 rgba(0,0,0,0.22); }
+        }
+
+        @keyframes rotatePhone {
+            0%, 20% { transform: rotate(0deg); }
+            50%, 80% { transform: rotate(-90deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.82) translateY(16px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+
+        .animate-float { animation: floatSlow 3s ease-in-out infinite; }
+        .animate-pulse-glow { animation: pulseGlow 1.5s infinite; }
+        .animate-rotate-phone { animation: rotatePhone 2.4s ease-in-out infinite; }
+        .animate-pop { animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .animate-shake { animation: shakeError 0.4s ease; }
+
+        /* =========================================================
+           TRANSISI TIRAI AWAN (SCENE TRANSITION)
+           ========================================================= */
+        #transition-curtain {
+            position: fixed;
+            inset: 0;
+            z-index: 90;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at center, #fef08a 0%, #38bdf8 55%, #0284c7 100%);
+            opacity: 0;
+            clip-path: circle(0% at 50% 50%);
+            transition: clip-path 0.55s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.35s ease;
+        }
+
+        #transition-curtain.active {
+            opacity: 1;
+            pointer-events: all;
+            clip-path: circle(130% at 50% 50%);
+        }
+
+        /* =========================================================
+           BAR SINEMATIK CUTSCENE (LETTERBOX)
+           ========================================================= */
+        .cinematic-bar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            height: 0;
+            background: #0f172a;
+            z-index: 45;
+            transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+        }
+        #cinematic-top { top: 0; }
+        #cinematic-bottom { bottom: 0; }
+        body.cutscene-mode #cinematic-top { height: 9vh; }
+        body.cutscene-mode #cinematic-bottom { height: 11vh; }
+
+        /* =========================================================
+           JOYSTICK MAYA (MOBILE LANDSCAPE)
+           ========================================================= */
+        #joystick-zone {
+            position: fixed;
+            bottom: 16px;
+            left: 20px;
+            width: 124px;
+            height: 124px;
+            z-index: 30;
+            touch-action: none;
+        }
+
+        #joystick-base {
+            width: 100%;
+            height: 100%;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0.16) 70%);
+            border: 3px solid rgba(255, 255, 255, 0.75);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22), inset 0 2px 10px rgba(255,255,255,0.5);
+            position: relative;
+            backdrop-filter: blur(4px);
+        }
+
+        #joystick-knob {
+            position: absolute;
+            width: 54px;
+            height: 54px;
+            border-radius: 9999px;
+            background: linear-gradient(145deg, #fde047 0%, #f59e0b 100%);
+            border: 3px solid #ffffff;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.3);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        /* =========================================================
+           SEKATAN MOD PORTRAIT -> WAJIB LANDSCAPE UNTUK MOBILE
+           ========================================================= */
+        #portrait-warning {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 55%, #ec4899 100%);
+            color: white;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+        }
+
+        /* Papar amaran jika skrin berada dalam mod potret (tinggi > lebar) */
+        @media (orientation: portrait) {
+            body:not(.bypass-portrait) #portrait-warning {
+                display: flex;
+            }
+        }
+
+        /* Bar skrol kemas dalam modal */
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; }
+    </style>
+</head>
+<body>
+
+    <!-- =========================================================
+         AMARAN ORIENTASI: KHAS MOD LANDSCAPE SAHAJA
+         ========================================================= -->
+    <div id="portrait-warning">
+        <div class="animate-rotate-phone mb-6">
+            <svg width="96" height="96" viewBox="0 0 100 100" fill="none">
+                <rect x="26" y="10" width="48" height="80" rx="10" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="5"/>
+                <circle cx="50" cy="78" r="4" fill="#ffffff"/>
+                <rect x="36" y="20" width="28" height="46" rx="4" fill="#fef08a"/>
+                <path d="M12 52 C12 30 28 16 46 14" stroke="#fde047" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 5"/>
+            </svg>
+        </div>
+        <h2 class="text-3xl font-cartoon font-bold mb-2 drop-shadow">Pusingkan Skrin Anda! 📱</h2>
+        <p class="text-base max-w-xs opacity-95 font-bold leading-relaxed mb-6">
+            <strong>Pulau Kira-Kira 3D</strong> direka khas untuk mod <strong>Melintang (Landscape)</strong> supaya mudah bermain & melihat dunia 3D dengan luas!
+        </p>
+        <div class="bg-white/20 backdrop-blur px-4 py-2 rounded-full text-sm font-bold border border-white/40 mb-5">
+            🔄 Aktifkan Auto-Rotate & Pusing Telefon
+        </div>
+        <!-- Pilihan kecil hanya untuk ujian skrin pratonton terhad -->
+        <button id="btn-bypass-portrait" class="text-xs underline opacity-80 hover:opacity-100 mt-2">
+            Cuba teruskan dalam tetingkap pratonton ini
+        </button>
+    </div>
+
+    <!-- =========================================================
+         KANVAS DUNIA 3D (THREE.JS)
+         ========================================================= -->
+    <div id="game-canvas-container"></div>
+
+    <!-- =========================================================
+         TRANSISI TIRAI CERIA
+         ========================================================= -->
+    <div id="transition-curtain">
+        <div class="text-center text-white drop-shadow-lg">
+            <div class="text-6xl mb-2 animate-bounce">✨🏝️✨</div>
+            <div id="transition-text" class="font-cartoon text-2xl sm:text-3xl font-bold tracking-wide">
+                Memuatkan Pulau Kira-Kira...
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         BAR SINEMATIK CUTSCENE
+         ========================================================= -->
+    <div id="cinematic-top" class="cinematic-bar"></div>
+    <div id="cinematic-bottom" class="cinematic-bar"></div>
+
+    <!-- UI SARI KATA CUTSCENE -->
+    <div id="cutscene-ui" class="hidden fixed inset-0 z-50 pointer-events-none flex flex-col justify-between p-4 sm:p-6">
+        <div class="flex justify-between items-center pointer-events-auto">
+            <div class="bg-amber-400/95 text-amber-950 font-cartoon font-bold px-4 py-1.5 rounded-full border-2 border-white shadow-lg text-sm flex items-center gap-2">
+                <span>🎬</span>
+                <span id="cutscene-badge">BABAK PENGENALAN</span>
+            </div>
+            <button id="btn-skip-cutscene" class="btn-cartoon btn-yellow px-4 py-1.5 text-sm font-bold">
+                Langkau ⏭️
+            </button>
+        </div>
+
+        <div class="w-full max-w-2xl mx-auto mb-3 sm:mb-5 pointer-events-auto">
+            <div class="bg-slate-900/85 backdrop-blur-md border-2 border-amber-300/80 rounded-2xl px-5 py-3 text-center shadow-2xl">
+                <div id="cutscene-speaker" class="text-amber-300 font-cartoon text-sm sm:text-base font-bold mb-0.5">
+                    🦉 Cikgu Hoot
+                </div>
+                <p id="cutscene-subtitle" class="text-white text-sm sm:text-lg font-bold leading-snug">
+                    Selamat datang ke Pulau Kira-Kira!
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         SKRIN UTAMA / TITLE SCREEN (LANDSCAPE)
+         ========================================================= -->
+    <div id="title-screen" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-gradient-to-b from-sky-400/35 via-transparent to-indigo-900/50">
+        <div class="panel-cartoon max-w-2xl w-full p-5 sm:p-7 flex flex-row items-center gap-5 animate-pop">
+            <!-- Bahagian Kiri: Ikon & Tema -->
+            <div class="w-2/5 flex flex-col items-center justify-center text-center bg-gradient-to-br from-sky-100 to-amber-100 rounded-2xl p-4 border-2 border-amber-200">
+                <div class="text-6xl sm:text-7xl animate-float mb-2">🏝️</div>
+                <div class="flex gap-1.5 text-2xl">
+                    <span>🐰</span><span>🐱</span><span>🐼</span><span>🤖</span>
+                </div>
+                <span class="mt-2 inline-block bg-emerald-500 text-white text-xs font-extrabold px-3 py-1 rounded-full shadow">
+                    MATEMATIK TAHUN 3
+                </span>
+            </div>
+
+            <!-- Bahagian Kanan: Tajuk & Mula -->
+            <div class="w-3/5 flex flex-col justify-center">
+                <div class="inline-flex items-center gap-1.5 text-xs font-extrabold text-sky-600 uppercase tracking-wider mb-1">
+                    <span>⭐ Pengembaraan Dunia Terbuka 3D</span>
+                </div>
+                <h1 class="text-3xl sm:text-4xl font-cartoon font-bold text-slate-800 leading-tight mb-2">
+                    Pulau <span class="text-amber-500">Kira-Kira</span> 3D
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-600 font-bold mb-4 leading-relaxed">
+                    Jelajah pulau yang ceria, berjumpa rakan haiwan comel, selesaikan 4 Bab Misi & kumpul semua Bintang Ilmu!
+                </p>
+                <div class="flex items-center gap-3">
+                    <button id="btn-start-game" class="btn-cartoon btn-green px-7 py-3 text-lg sm:text-xl font-bold flex items-center gap-2 animate-pulse-glow">
+                        <span>🚀 Mula Main!</span>
+                    </button>
+                    <button id="btn-title-sound" class="btn-cartoon btn-blue px-4 py-3 text-base font-bold" title="Bunyi">
+                        🔊
+                    </button>
+                </div>
+                <div class="mt-3 text-[11px] text-slate-500 font-bold">
+                    🎮 Kawalan: Joystick Kiri + Seret Skrin (Kamera) + Tekan Interaksi
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         HUD SEMASA BERMAIN (OPEN WORLD LANDSCAPE)
+         ========================================================= -->
+    <div id="hud-layer" class="hidden fixed inset-0 z-20 pointer-events-none">
+
+        <!-- BAR ATAS -->
+        <div class="flex items-start justify-between p-2.5 sm:p-4 gap-2">
+            <!-- Kiri Atas: Misi Aktif & Bab -->
+            <button id="btn-open-chapters" class="pointer-events-auto bg-white/92 backdrop-blur-md border-[3px] border-amber-300 rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 shadow-lg flex items-center gap-2.5 active:scale-95 transition text-left max-w-[44vw]">
+                <div id="hud-chapter-icon" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-300 to-orange-400 flex items-center justify-center text-xl shadow-inner shrink-0">
+                    🗺️
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <span id="hud-chapter-tag" class="text-[10px] sm:text-xs font-extrabold uppercase bg-sky-100 text-sky-700 px-2 py-0.5 rounded-full">
+                            BAB 1
+                        </span>
+                        <span class="text-[10px] text-amber-600 font-extrabold">Ketik Peta ▾</span>
+                    </div>
+                    <div id="hud-mission-text" class="text-xs sm:text-sm font-extrabold text-slate-800 truncate">
+                        Jumpa Cikgu Hoot di Dataran
+                    </div>
+                </div>
+            </button>
+
+            <!-- Tengah Atas: Petunjuk Arah / Zon Semasa -->
+            <div class="hidden md:flex items-center gap-2 bg-slate-900/65 backdrop-blur-md text-white px-4 py-1.5 rounded-full border border-white/30 shadow">
+                <span class="text-amber-300">🧭</span>
+                <span id="hud-zone-name" class="text-xs font-bold tracking-wide">Dataran Utama</span>
+            </div>
+
+            <!-- Kanan Atas: Bintang, Lencana, Bunyi & Peta -->
+            <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+                <!-- Bintang -->
+                <div class="bg-white/92 backdrop-blur-md border-[3px] border-yellow-300 rounded-full px-3 py-1.5 shadow-lg flex items-center gap-1.5">
+                    <span class="text-base sm:text-lg">⭐</span>
+                    <span id="hud-stars" class="font-cartoon font-bold text-slate-800 text-sm sm:text-base">0</span>
+                </div>
+                <!-- Lencana Bab -->
+                <div class="bg-white/92 backdrop-blur-md border-[3px] border-emerald-300 rounded-full px-3 py-1.5 shadow-lg flex items-center gap-1.5">
+                    <span class="text-base sm:text-lg">🏆</span>
+                    <span id="hud-badges" class="font-cartoon font-bold text-slate-800 text-sm sm:text-base">0/4</span>
+                </div>
+                <!-- Peta & Bab -->
+                <button id="btn-hud-map" class="btn-cartoon btn-purple w-10 h-10 flex items-center justify-center text-lg" title="Peta & Bab">
+                    🗺️
+                </button>
+                <!-- Bunyi -->
+                <button id="btn-hud-sound" class="btn-cartoon btn-blue w-10 h-10 flex items-center justify-center text-lg" title="Bunyi">
+                    🔊
+                </button>
+            </div>
+        </div>
+
+        <!-- NOTIFIKASI TOAST COMEL (CONTOH: DAPAT BINTANG!) -->
+        <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5 pointer-events-none"></div>
+
+        <!-- PETUNJUK INTERAKSI TERAPUNG BILA DEKAT NPC -->
+        <div id="nearby-banner" class="hidden fixed bottom-28 right-5 z-30 pointer-events-none animate-bounce">
+            <div class="bg-amber-400 text-amber-950 font-cartoon font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-full border-2 border-white shadow-lg">
+                Tekan untuk bercakap dengan <span id="nearby-npc-name">NPC</span>! 👇
+            </div>
+        </div>
+
+        <!-- JOYSTICK MAYA (KIRI BAWAH) -->
+        <div id="joystick-zone" class="pointer-events-auto">
+            <div id="joystick-base">
+                <div id="joystick-knob"></div>
+            </div>
+        </div>
+
+        <!-- BUTANG AKSI (KANAN BAWAH) -->
+        <div class="fixed bottom-4 right-5 z-30 flex items-end gap-3 pointer-events-auto">
+            <!-- Butang Lompat -->
+            <button id="btn-jump" class="btn-cartoon btn-blue w-16 h-16 sm:w-[70px] sm:h-[70px] flex flex-col items-center justify-center leading-none">
+                <span class="text-xl sm:text-2xl">⬆️</span>
+                <span class="text-[10px] font-bold mt-0.5">LOMPAT</span>
+            </button>
+
+            <!-- Butang Interaksi Utama -->
+            <button id="btn-interact" class="btn-cartoon btn-yellow w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center leading-none opacity-65 transition-all">
+                <span id="interact-icon" class="text-2xl sm:text-3xl">💬</span>
+                <span id="interact-label" class="text-[11px] sm:text-xs font-extrabold mt-1">INTERAKSI</span>
+            </button>
+        </div>
+
+        <!-- PETUNJUK KECIL KAMERA -->
+        <div class="fixed bottom-2 left-1/2 -translate-x-1/2 bg-black/35 text-white/90 text-[10px] font-bold px-3 py-0.5 rounded-full backdrop-blur-sm hidden sm:block">
+            👆 Seret bahagian kanan skrin untuk pusing kamera • WASD / Anak Panah juga disokong
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL DIALOG NPC (BERINTERAKSI & TERIMA MISI)
+         ========================================================= -->
+    <div id="dialogue-modal" class="hidden fixed inset-x-0 bottom-0 z-40 p-3 sm:p-5 flex justify-center pointer-events-none">
+        <div class="panel-cartoon w-full max-w-3xl p-4 sm:p-5 pointer-events-auto animate-pop flex items-center gap-4">
+            <!-- Avatar Comel NPC -->
+            <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-amber-100 to-sky-100 border-[3px] border-amber-300 flex flex-col items-center justify-center shrink-0 shadow-inner">
+                <div id="dlg-avatar" class="text-4xl sm:text-5xl animate-float">🐰</div>
+                <span id="dlg-role" class="text-[10px] font-extrabold text-amber-700 mt-1 uppercase">BAB 1</span>
+            </div>
+
+            <!-- Teks Dialog -->
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <h3 id="dlg-name" class="font-cartoon text-lg sm:text-xl font-bold text-slate-800">
+                        Mimi si Arnab
+                    </h3>
+                    <span id="dlg-status-pill" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                        Misi Tersedia!
+                    </span>
+                </div>
+                <p id="dlg-text" class="text-slate-700 text-sm sm:text-base font-bold leading-snug min-h-[44px]">
+                    Hai kawan! Boleh tolong saya kira lobak merah di ladang ini?
+                </p>
+
+                <!-- Butang Pilihan Dialog -->
+                <div id="dlg-actions" class="mt-3 flex flex-wrap items-center justify-end gap-2">
+                    <!-- Dijana secara dinamik -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL KUIZ MATEMATIK TAHUN 3 (MISI BAB)
+         ========================================================= -->
+    <div id="quiz-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+        <div id="quiz-card" class="panel-cartoon w-full max-w-3xl max-h-[94vh] flex flex-col overflow-hidden animate-pop">
+            <!-- Kepala Kuiz -->
+            <div class="bg-gradient-to-r from-sky-500 via-indigo-500 to-purple-500 px-4 py-2.5 sm:px-6 sm:py-3 flex items-center justify-between text-white">
+                <div class="flex items-center gap-2.5">
+                    <span id="quiz-npc-emoji" class="text-2xl sm:text-3xl bg-white/25 rounded-xl p-1">🐰</span>
+                    <div>
+                        <div id="quiz-chapter-title" class="font-cartoon text-base sm:text-lg font-bold leading-tight">
+                            Bab 1: Lembah Tambah & Tolak
+                        </div>
+                        <div id="quiz-progress-text" class="text-xs font-bold text-sky-100">
+                            Soalan 1 daripada 5
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bar Kemajuan & Keluar -->
+                <div class="flex items-center gap-3">
+                    <div class="hidden sm:flex items-center gap-1 bg-white/20 px-3 py-1 rounded-full text-xs font-extrabold">
+                        <span>🔥 Betul:</span>
+                        <span id="quiz-score-live">0</span>
+                    </div>
+                    <button id="btn-quit-quiz" class="bg-white/20 hover:bg-white/30 text-white font-bold text-xs px-3 py-1.5 rounded-full border border-white/40 transition">
+                        ✕ Keluar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bar Kemajuan Visual -->
+            <div class="w-full h-2.5 bg-slate-200">
+                <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300" style="width: 20%"></div>
+            </div>
+
+            <!-- Badan Kuiz (Susun atur Landscape: Soalan di atas, 4 Jawapan dalam grid 2x2) -->
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll flex-1 flex flex-col justify-between gap-3">
+                <!-- Kotak Soalan -->
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3.5 sm:p-4 flex items-center gap-4">
+                    <div id="quiz-visual-icon" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white border-2 border-amber-200 flex items-center justify-center text-3xl sm:text-4xl shadow-sm shrink-0">
+                        🥕
+                    </div>
+                    <div class="flex-1">
+                        <span id="quiz-topic-badge" class="inline-block text-[10px] sm:text-xs font-extrabold uppercase tracking-wider bg-amber-200 text-amber-900 px-2.5 py-0.5 rounded-full mb-1">
+                            Tambah hingga 10,000
+                        </span>
+                        <p id="quiz-question-text" class="text-slate-800 text-base sm:text-xl font-extrabold leading-snug">
+                            Berapakah hasil tambah 1,245 + 320?
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Pilihan Jawapan 2x2 -->
+                <div id="quiz-options-grid" class="grid grid-cols-2 gap-2.5 sm:gap-3">
+                    <!-- 4 Butang jawapan dijana oleh JS -->
+                </div>
+
+                <!-- Maklum Balas & Jalan Kira -->
+                <div id="quiz-feedback-box" class="hidden rounded-2xl p-3 border-2 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span id="quiz-fb-emoji" class="text-2xl sm:text-3xl">🎉</span>
+                        <div>
+                            <div id="quiz-fb-title" class="font-cartoon font-bold text-sm sm:text-base">Tahniah! Jawapan Tepat!</div>
+                            <div id="quiz-fb-explain" class="text-xs sm:text-sm font-bold opacity-90">1,245 + 320 = 1,565.</div>
+                        </div>
+                    </div>
+                    <button id="btn-next-question" class="btn-cartoon btn-green px-5 py-2 text-sm sm:text-base font-bold shrink-0">
+                        Seterusnya ➜
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL PETA DUNIA & SENARAI BAB (CHAPTER SELECT & TELEPORT)
+         ========================================================= -->
+    <div id="map-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+        <div class="panel-cartoon w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden animate-pop">
+            <div class="bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-3 flex items-center justify-between text-white">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🗺️</span>
+                    <h2 class="font-cartoon text-xl font-bold">Peta Pulau Kira-Kira & Bab Misi</h2>
+                </div>
+                <button id="btn-close-map" class="bg-white/25 hover:bg-white/35 text-white font-bold px-3 py-1 rounded-full text-sm">
+                    ✕ Tutup
+                </button>
+            </div>
+
+            <div class="p-4 overflow-y-auto custom-scroll">
+                <p class="text-xs sm:text-sm text-slate-600 font-bold mb-3">
+                    Pilih mana-mana Bab untuk melihat misi atau terus <strong>Teleport</strong> ke kawasan tersebut, atau berjalan bebas menjelajah pulau!
+                </p>
+                <div id="chapter-list-grid" class="grid grid-cols-2 gap-3">
+                    <!-- Kad 4 Bab dijana secara dinamik -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL TAMAT BAB / SIJIL JUARA MATEMATIK
+         ========================================================= -->
+    <div id="victory-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="panel-cartoon w-full max-w-xl p-6 text-center animate-pop">
+            <div id="victory-icon" class="text-6xl mb-2 animate-bounce">🏆</div>
+            <h2 id="victory-title" class="font-cartoon text-2xl sm:text-3xl font-bold text-slate-800 mb-1">
+                Tahniah! Bab Selesai!
+            </h2>
+            <p id="victory-desc" class="text-sm sm:text-base text-slate-600 font-bold mb-4">
+                Kamu berjaya membantu Mimi si Arnab dengan cemerlang!
+            </p>
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3 mb-5 flex items-center justify-center gap-6">
+                <div>
+                    <div class="text-xs font-extrabold text-amber-700 uppercase">Skor Betul</div>
+                    <div id="victory-score" class="font-cartoon text-2xl font-bold text-slate-800">5 / 5</div>
+                </div>
+                <div class="w-px h-10 bg-amber-200"></div>
+                <div>
+                    <div class="text-xs font-extrabold text-amber-700 uppercase">Ganjaran</div>
+                    <div id="victory-reward" class="font-cartoon text-2xl font-bold text-amber-500">+5 ⭐</div>
+                </div>
+            </div>
+            <div class="flex items-center justify-center gap-3">
+                <button id="btn-victory-continue" class="btn-cartoon btn-green px-7 py-2.5 text-base sm:text-lg font-bold">
+                    Teruskan Pengembaraan! 🌟
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         SKRIP UTAMA PERMAINAN 3D (THREE.JS + TONE.JS + ENJIN MISI)
+         ========================================================= -->
+    <script>
+    (function() {
+        'use strict';
+
+        /* =========================================================
+           1. SISTEM AUDIO CERIA (TONE.JS - TIADA FAIL LUAR)
+           ========================================================= */
+        const SoundFX = {
+            enabled: true,
+            initialized: false,
+            synth: null,
+            polySynth: null,
+            bgmLoop: null,
+
+            init() {
+                if (this.initialized) return;
+                try {
+                    if (typeof Tone === 'undefined') return;
+                    Tone.start();
+                    this.synth = new Tone.Synth({
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.015, decay: 0.14, sustain: 0.08, release: 0.25 }
+                    }).toDestination();
+                    this.synth.volume.value = -8;
+
+                    this.polySynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.02, decay: 0.2, sustain: 0.15, release: 0.4 }
+                    }).toDestination();
+                    this.polySynth.volume.value = -12;
+
+                    this.initialized = true;
+                    this.startGentleBGM();
+                } catch (e) {
+                    console.warn('Audio init fallback:', e);
+                }
+            },
+
+            startGentleBGM() {
+                try {
+                    if (!this.initialized || this.bgmLoop) return;
+                    const melody = ['C5', 'E5', 'G5', 'A5', 'G5', 'E5', 'D5', 'G5', 'C5', 'D5', 'E5', 'G5', 'F5', 'E5', 'D5', 'C5'];
+                    let idx = 0;
+                    this.bgmLoop = new Tone.Loop((time) => {
+                        if (!this.enabled) return;
+                        const note = melody[idx % melody.length];
+                        this.polySynth.triggerAttackRelease(note, '8n', time, 0.22);
+                        idx++;
+                    }, '2n');
+                    Tone.Transport.bpm.value = 112;
+                    this.bgmLoop.start(0);
+                    Tone.Transport.start();
+                } catch (e) {}
+            },
+
+            toggle() {
+                this.enabled = !this.enabled;
+                const icon = this.enabled ? '🔊' : '🔇';
+                const btn1 = document.getElementById('btn-hud-sound');
+                const btn2 = document.getElementById('btn-title-sound');
+                if (btn1) btn1.textContent = icon;
+                if (btn2) btn2.textContent = icon;
+                if (this.enabled) this.playClick();
+            },
+
+            playClick() {
+                if (!this.enabled || !this.initialized) return;
+                try { this.synth.triggerAttackRelease('G5', '16n'); } catch(e) {}
+            },
+
+            playJump() {
+                if (!this.enabled || !this.initialized) return;
+                try {
+                    const now = Tone.now();
+                    this.synth.triggerAttackRelease('C5', '16n', now);
+                    this.synth.triggerAttackRelease('G5', '16n', now + 0.06);
+                } catch(e) {}
+            },
+
+            playStar() {
+                if (!this.enabled || !this.initialized) return;
+                try {
+                    const now = Tone.now();
+                    this.polySynth.triggerAttackRelease('E5', '16n', now);
+                    this.polySynth.triggerAttackRelease('G5', '16n', now + 0.07);
+                    this.polySynth.triggerAttackRelease('C6', '8n', now + 0.14);
+                } catch(e) {}
+            },
+
+            playTalk() {
+                if (!this.enabled || !this.initialized) return;
+                try {
+                    const notes = ['D5', 'E5', 'G5', 'A5'];
+                    const pick = notes[Math.floor(Math.random() * notes.length)];
+                    this.synth.triggerAttackRelease(pick, '32n');
+                } catch(e) {}
+            },
+
+            playCorrect() {
+                if (!this.enabled || !this.initialized) return;
+                try {
+                    const now = Tone.now();
+                    this.polySynth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+                    this.polySynth.triggerAttackRelease(['E5', 'G5', 'C6'], '4n', now + 0.14);
+                } catch(e) {}
+            },
+
+            playWrong() {
+                if (!this.enabled || !this.initialized) return;
+                try {
+                    const now = Tone.now();
+                    this.synth.triggerAttackRelease('Eb4', '8n', now);
+                    this.synth.triggerAttackRelease('C4', '4n', now + 0.14);
+                } catch(e) {}
+            },
+
+            playFanfare() {
+                if (!this.enabled || !this.initialized) return;
+                try {
+                    const now = Tone.now();
+                    this.polySynth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+                    this.polySynth.triggerAttackRelease(['D5', 'F5', 'A5'], '8n', now + 0.15);
+                    this.polySynth.triggerAttackRelease(['E5', 'G5', 'B5'], '8n', now + 0.30);
+                    this.polySynth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '2n', now + 0.45);
+                } catch(e) {}
+            }
+        };
+
+        /* =========================================================
+           2. BANK SOALAN MATEMATIK TAHUN 3 (KSSR - 4 BAB LENGKAP)
+           ========================================================= */
+        const CHAPTERS = [
+            {
+                id: 1,
+                code: 'BAB 1',
+                title: 'Lembah Tambah & Tolak',
+                zoneName: 'Hutan Ceria (Utara)',
+                npcId: 'mimi',
+                npcName: 'Mimi si Arnab',
+                emoji: '🐰',
+                colorClass: 'from-emerald-400 to-green-500',
+                teleportPos: { x: -2, z: -22 },
+                badgeName: 'Lencana Lobak Pintar 🥕',
+                introDialogue: 'Hai kawan comel! Saya Mimi. Bakul lobak dan buah-buahan di ladang saya bercampur! Boleh tolong saya selesaikan 5 soalan Tambah & Tolak Tahun 3?',
+                doneDialogue: 'Terima kasih banyak! Semua lobak sudah dikira dengan tepat! Kamu boleh ulang latihan bila-bila masa jika mahu kumpul lebih banyak bintang!',
+                questions: [
+                    { topic: 'Tambah hingga 10,000', icon: '🥕', q: 'Mimi memetik 1,240 batang lobak pagi ini dan 350 batang lagi petang ini. Berapakah jumlah lobak Mimi?', options: ['1,590', '1,490', '1,690', '1,580'], ans: 0, explain: '1,240 + 350 = 1,590 batang lobak.' },
+                    { topic: 'Tambah dengan mengumpul semula', icon: '🍎', q: 'Berapakah hasil tambah bagi 2,468 + 1,357?', options: ['3,715', '3,825', '3,815', '3,925'], ans: 1, explain: 'Sa: 8+7=15, Puluh: 6+5+1=12, Ratus: 4+3+1=8, Ribu: 2+1=3. Jadi 3,825!' },
+                    { topic: 'Tolak hingga 10,000', icon: '🧺', q: 'Di dalam gudang ada 4,850 biji epal. Sebanyak 1,230 biji telah dijual. Berapakah baki epal?', options: ['3,520', '3,620', '3,720', '3,630'], ans: 1, explain: '4,850 - 1,230 = 3,620 biji epal.' },
+                    { topic: 'Tolak dengan mengumpul semula', icon: '🌻', q: 'Cari nilai bagi 5,000 - 1,450.', options: ['3,650', '3,450', '3,550', '4,550'], ans: 2, explain: '5,000 - 1,000 = 4,000; kemudian 4,000 - 450 = 3,550.' },
+                    { topic: 'Tambah Tiga Nombor', icon: '🍓', q: 'Hitung jumlah: 1,100 + 2,200 + 450 = ?', options: ['3,750', '3,650', '3,850', '3,550'], ans: 0, explain: '1,100 + 2,200 = 3,300. Kemudian 3,300 + 450 = 3,750.' },
+                    { topic: 'Nilai Tempat & Tambah', icon: '🍄', q: 'Apakah nombor yang lebih besar 600 daripada 3,425?', options: ['4,025', '3,925', '4,125', '3,825'], ans: 0, explain: '3,425 + 600 = 4,025.' },
+                    { topic: 'Operasi Bergabung', icon: '🦋', q: 'Di taman ada 1,500 ekor rama-rama. 400 ekor terbang masuk, kemudian 250 ekor terbang keluar. Berapa yang tinggal?', options: ['1,650', '1,750', '1,550', '1,850'], ans: 0, explain: '1,500 + 400 = 1,900. Kemudian 1,900 - 250 = 1,650.' },
+                    { topic: 'Cari Anu (Nombor Hilang)', icon: '🎁', q: 'Apakah nombor di dalam kotak?  2,300 + [ ? ] = 3,000', options: ['600', '700', '800', '500'], ans: 1, explain: '3,000 - 2,300 = 700.' },
+                    { topic: 'Tolak Cerita', icon: '🌳', q: 'Pokok A ada 6,210 helai daun. Pokok B ada 4,105 helai daun. Berapakah beza bilangan daun kedua-dua pokok?', options: ['2,105', '2,115', '2,005', '2,205'], ans: 0, explain: '6,210 - 4,105 = 2,105 helai daun.' },
+                    { topic: 'Tambah Pantas', icon: '🐝', q: 'Hitung 4,580 + 2,420 = ?', options: ['6,900', '7,000', '7,100', '6,800'], ans: 1, explain: '580 + 420 = 1,000. 4,000 + 2,000 + 1,000 = 7,000!' },
+                    { topic: 'Tolak Pantas', icon: '🍉', q: 'Hitung 8,432 - 3,121 = ?', options: ['5,311', '5,211', '5,321', '5,411'], ans: 0, explain: '8-3=5, 4-1=3, 3-2=1, 2-1=1. Jawapannya 5,311.' },
+                    { topic: 'Cerita Ladang', icon: '🌽', q: 'Ladang Mimi ada 3,640 tongkol jagung. Hari ini ditambah lagi 1,280 tongkol. Berapa semuanya?', options: ['4,820', '4,920', '4,940', '4,720'], ans: 1, explain: '3,640 + 1,280 = 4,920 tongkol jagung.' }
+                ]
+            },
+            {
+                id: 2,
+                code: 'BAB 2',
+                title: 'Pantai Darab & Bahagi',
+                zoneName: 'Teluk Bintang (Timur)',
+                npcId: 'koko',
+                npcName: 'Kapten Koko',
+                emoji: '🐱',
+                colorClass: 'from-sky-400 to-blue-500',
+                teleportPos: { x: 22, z: 2 },
+                badgeName: 'Lencana Sauh Sifir ⚓',
+                introDialogue: 'Ahoy, kelasi pintar! Saya Kapten Koko! Peti harta karun kerang dan bintang laut saya perlukan pakar Darab & Bahagi. Jom bantu saya kira!',
+                doneDialogue: 'Meow-velous! Kamu memang hebat sifir! Ombak di Teluk Bintang bersorak untuk kamu. Mahu ulang cabaran lagi?',
+                questions: [
+                    { topic: 'Darab Sifir', icon: '⭐', q: 'Kapten Koko ada 7 balang. Setiap balang ada 8 ekor bintang laut. Berapakah jumlah bintang laut?', options: ['54', '56', '64', '48'], ans: 1, explain: '7 × 8 = 56 ekor bintang laut.' },
+                    { topic: 'Darab Dua Digit', icon: '🐚', q: 'Berapakah hasil darab bagi 24 × 3?', options: ['62', '72', '82', '68'], ans: 1, explain: '(20 × 3) + (4 × 3) = 60 + 12 = 72.' },
+                    { topic: 'Darab dengan 10 & 100', icon: '💎', q: 'Sebuah peti ada 100 biji mutiara. Berapakah mutiara di dalam 9 buah peti yang sama?', options: ['90', '900', '9,000', '109'], ans: 1, explain: '9 × 100 = 900 biji mutiara.' },
+                    { topic: 'Bahagi Asas', icon: '🦀', q: '45 biji kerang dibahagikan sama rata kepada 5 ekor ketam. Berapakah kerang setiap ketam dapat?', options: ['7', '8', '9', '6'], ans: 2, explain: '45 ÷ 5 = 9 biji kerang (kerana 9 × 5 = 45).' },
+                    { topic: 'Bahagi Sifir', icon: '⛵', q: 'Hitung nilai bagi 63 ÷ 7 = ?', options: ['8', '9', '7', '6'], ans: 1, explain: '7 × 9 = 63, jadi 63 ÷ 7 = 9.' },
+                    { topic: 'Darab Tiga Digit', icon: '🐠', q: 'Hitung 123 × 3 = ?', options: ['369', '359', '396', '366'], ans: 0, explain: '100×3=300, 20×3=60, 3×3=9. Jumlah = 369.' },
+                    { topic: 'Bahagi Dua Digit', icon: '🥥', q: '84 biji kelapa disusun sama banyak ke dalam 4 buah bakul. Berapakah kelapa dalam setiap bakul?', options: ['20', '21', '22', '24'], ans: 1, explain: '80 ÷ 4 = 20, 4 ÷ 4 = 1. Jadi 20 + 1 = 21.' },
+                    { topic: 'Darab Sifir 6', icon: '🐙', q: 'Seekor sotong ada 8 sesungut. Berapakah jumlah sesungut bagi 6 ekor sotong?', options: ['42', '48', '54', '46'], ans: 1, explain: '6 × 8 = 48 sesungut.' },
+                    { topic: 'Bahagi dengan 10', icon: '🪙', q: 'Kapten Koko ada 700 syiling emas dan ingin masukkan 10 syiling setiap uncang. Berapa uncang diperlukan?', options: ['7', '70', '700', '17'], ans: 1, explain: '700 ÷ 10 = 70 buah uncang.' },
+                    { topic: 'Darab Mengumpul Semula', icon: '⚓', q: 'Hitung 35 × 4 = ?', options: ['120', '130', '140', '150'], ans: 2, explain: '30 × 4 = 120, 5 × 4 = 20. 120 + 20 = 140.' },
+                    { topic: 'Bahagi Sifir 9', icon: '🐬', q: '72 ekor ikan kecil dibahagikan sama rata kepada 9 ekor ikan lumba-lumba. Setiap ekor dapat berapa?', options: ['7', '8', '9', '6'], ans: 1, explain: '72 ÷ 9 = 8 ekor ikan.' },
+                    { topic: 'Darab dengan Sifar', icon: '🧭', q: 'Berapakah hasil bagi 458 × 0?', options: ['458', '1', '0', '4580'], ans: 2, explain: 'Sebarang nombor didarab dengan 0 sentiasa menghasilkan 0!' }
+                ]
+            },
+            {
+                id: 3,
+                code: 'BAB 3',
+                title: 'Pasar Wang & Pecahan',
+                zoneName: 'Kampung Pelangi (Barat)',
+                npcId: 'pao',
+                npcName: 'Chef Pao si Panda',
+                emoji: '🐼',
+                colorClass: 'from-pink-400 to-rose-500',
+                teleportPos: { x: -22, z: 2 },
+                badgeName: 'Lencana Topi Cef 🧁',
+                introDialogue: 'Selamat datang ke Kedai Kek Pelangi! Saya Chef Pao. Ramai pelanggan sedang membeli kek dan pau. Boleh bantu saya kira pecahan kek dan wang RM?',
+                doneDialogue: 'Sedapnya! Semua pelanggan gembira kerana kiraan pecahan dan baki wang kamu sangat tepat! Nak bantu di dapur lagi?',
+                questions: [
+                    { topic: 'Pecahan Wajar', icon: '🍕', q: 'Sebiji piza dipotong kepada 8 bahagian sama besar. Ali makan 3 bahagian. Apakah pecahan piza yang dimakan?', options: ['3/8', '5/8', '8/3', '3/5'], ans: 0, explain: '3 bahagian daripada 8 keseluruhan ditulis sebagai 3/8.' },
+                    { topic: 'Tambah Pecahan', icon: '🍰', q: 'Hitung hasil tambah pecahan:  2/7 + 3/7 = ?', options: ['5/14', '5/7', '6/7', '1/7'], ans: 1, explain: 'Penyebut sama (7), jadi tambah pengangka sahaja: 2 + 3 = 5. Jawapannya 5/7.' },
+                    { topic: 'Tolak Pecahan', icon: '🥧', q: 'Chef Pao ada 7/9 pai beri. Dia menjual 2/9 bahagian. Berapakah baki pai beri?', options: ['5/9', '4/9', '5/18', '9/5'], ans: 0, explain: '7/9 - 2/9 = (7 - 2)/9 = 5/9.' },
+                    { topic: 'Pecahan Setara', icon: '🍫', q: 'Pecahan manakah yang setara (sama nilai) dengan 1/2?', options: ['2/3', '3/6', '2/5', '3/8'], ans: 1, explain: '1×3 = 3 dan 2×3 = 6, jadi 1/2 = 3/6!' },
+                    { topic: 'Tambah Wang (RM)', icon: '🧁', q: 'Harga sebiji kek cawan ialah RM4.50 dan jus oren RM3.20. Berapakah jumlah perlu dibayar?', options: ['RM7.50', 'RM7.70', 'RM8.70', 'RM6.70'], ans: 1, explain: 'RM4.50 + RM3.20 = RM7.70.' },
+                    { topic: 'Tolak Wang / Baki', icon: '💵', q: 'Adik membayar RM20.00 untuk membeli roti berharga RM12.50. Berapakah baki wangnya?', options: ['RM7.50', 'RM8.50', 'RM7.00', 'RM6.50'], ans: 0, explain: 'RM20.00 - RM12.50 = RM7.50.' },
+                    { topic: 'Darab Wang', icon: '🍩', q: 'Sebiji donat berharga RM3. Berapakah harga bagi 6 biji donat?', options: ['RM15', 'RM18', 'RM21', 'RM12'], ans: 1, explain: '6 × RM3 = RM18.' },
+                    { topic: 'Bahagi Wang', icon: '🍪', q: 'Harga 4 paket biskut ialah RM32. Berapakah harga bagi 1 paket biskut?', options: ['RM6', 'RM7', 'RM8', 'RM9'], ans: 2, explain: 'RM32 ÷ 4 = RM8 sepaket.' },
+                    { topic: 'Pecahan Termudah', icon: '🍉', q: 'Permudahkan pecahan 4/8 kepada bentuk termudah.', options: ['1/4', '1/2', '2/3', '1/3'], ans: 1, explain: 'Bahagi atas dan bawah dengan 4: 4÷4=1, 8÷4=2. Jadi 1/2!' },
+                    { topic: 'Wang RM & Sen', icon: '🪙', q: '3 keping wang kertas RM10 dan 4 keping syiling 50 sen bersamaan dengan berapa?', options: ['RM32.00', 'RM34.00', 'RM31.50', 'RM32.50'], ans: 0, explain: '3 × RM10 = RM30. 4 × 50 sen = RM2. Jumlah = RM32.00.' },
+                    { topic: 'Perpuluhan Asas', icon: '🍮', q: 'Tukarkan pecahan 7/10 kepada nombor perpuluhan.', options: ['0.07', '0.7', '7.0', '1.7'], ans: 1, explain: '7 per sepuluh ditulis dalam perpuluhan sebagai 0.7.' },
+                    { topic: 'Tambah Wang Besar', icon: '🎂', q: 'Kek Hari Jadi berharga RM45 dan lilin berharga RM8. Berapakah jumlah harganya?', options: ['RM52', 'RM53', 'RM54', 'RM51'], ans: 1, explain: 'RM45 + RM8 = RM53.' }
+                ]
+            },
+            {
+                id: 4,
+                code: 'BAB 4',
+                title: 'Menara Masa & Ukuran',
+                zoneName: 'Taman Kristal (Selatan)',
+                npcId: 'bibo',
+                npcName: 'Bibo si Robot',
+                emoji: '🤖',
+                colorClass: 'from-purple-400 to-indigo-500',
+                teleportPos: { x: 0, z: 22 },
+                badgeName: 'Lencana Masa Kristal ⏰',
+                introDialogue: 'Bip-bop! Halo sahabat pintar! Saya Bibo! Jam Menara dan mesin ukuran roket saya perlukan penyelarasan Masa, Panjang, Jisim & Isipadu. Jom selesaikan Bab terakhir!',
+                doneDialogue: 'Bip-bop Hooray! Semua sistem masa dan ukuran berfungsi 100%! Kamu memang Juara Matematik Tahun 3!',
+                questions: [
+                    { topic: 'Masa & Waktu (Jam/Minit)', icon: '⏰', q: '1 jam bersamaan dengan berapa minit?', options: ['30 minit', '60 minit', '100 minit', '24 minit'], ans: 1, explain: '1 jam sentiasa bersamaan dengan 60 minit.' },
+                    { topic: 'Tukar Unit Masa', icon: '⏱️', q: '2 jam 15 minit bersamaan dengan berapa minit semuanya?', options: ['125 minit', '135 minit', '115 minit', '145 minit'], ans: 1, explain: '2 jam = 120 minit. 120 + 15 = 135 minit.' },
+                    { topic: 'Hari & Minggu', icon: '📅', q: 'Berapakah bilangan hari dalam 3 minggu?', options: ['14 hari', '21 hari', '28 hari', '30 hari'], ans: 1, explain: '1 minggu = 7 hari. 3 × 7 = 21 hari.' },
+                    { topic: 'Panjang (m & cm)', icon: '📏', q: 'Tali roket Bibo sepanjang 3 m 45 cm. Tukarkan kepada cm.', options: ['345 cm', '3,045 cm', '34.5 cm', '354 cm'], ans: 0, explain: '1 m = 100 cm. Jadi 3 m = 300 cm. 300 + 45 = 345 cm.' },
+                    { topic: 'Tambah Panjang', icon: '🚀', q: 'Hitung: 120 cm + 80 cm = ? (dalam meter)', options: ['1 m', '2 m', '20 m', '3 m'], ans: 1, explain: '120 cm + 80 cm = 200 cm = 2 m.' },
+                    { topic: 'Jisim (kg & g)', icon: '⚖️', q: 'Sebuah kotak kristal berjisim 2 kg. Berapakah jisimnya dalam gram (g)?', options: ['20 g', '200 g', '2,000 g', '20,000 g'], ans: 2, explain: '1 kg = 1,000 g, maka 2 kg = 2,000 g.' },
+                    { topic: 'Tolak Jisim', icon: '📦', q: 'Bibo ada 1,500 g bateri. Dia menggunakan 650 g. Berapakah baki jisim bateri?', options: ['850 g', '950 g', '750 g', '800 g'], ans: 0, explain: '1,500 g - 650 g = 850 g.' },
+                    { topic: 'Isipadu Cecair (l & ml)', icon: '🧪', q: '1 liter (l) air bersamaan dengan berapa mililiter (ml)?', options: ['10 ml', '100 ml', '1,000 ml', '500 ml'], ans: 2, explain: '1 liter (l) = 1,000 mililiter (ml).' },
+                    { topic: 'Tambah Isipadu', icon: '🧃', q: 'Tangki A ada 1,250 ml minyak tenaga. Tangki B ada 750 ml. Berapakah jumlah dalam liter?', options: ['1 liter', '2 liter', '3 liter', '2.5 liter'], ans: 1, explain: '1,250 ml + 750 ml = 2,000 ml = 2 liter.' },
+                    { topic: 'Bentuk 3D (Prisma)', icon: '🧊', q: 'Berapakah bilangan permukaan rata bagi sebuah KUBUS?', options: ['4', '6', '8', '12'], ans: 1, explain: 'Sebuah kubus (seperti dadu) mempunyai 6 permukaan rata berbentuk segi empat sama.' },
+                    { topic: 'Poligon Sekata', icon: '⬡', q: 'Apakah nama poligon yang mempunyai 6 sisi lurus?', options: ['Pentagon', 'Heksagon', 'Heptagon', 'Oktagon'], ans: 1, explain: 'Heksagon mempunyai 6 sisi, Pentagon 5 sisi, dan Oktagon 8 sisi.' },
+                    { topic: 'Masa (Minit ke Saat)', icon: '⌛', q: 'Roket akan berlepas dalam masa 3 minit. Berapakah saat itu?', options: ['120 saat', '150 saat', '180 saat', '200 saat'], ans: 2, explain: '1 minit = 60 saat. 3 × 60 = 180 saat.' }
+                ]
+            }
+        ];
+
+        /* =========================================================
+           3. KEADAAN PERMAINAN (GAME STATE)
+           ========================================================= */
+        const GameState = {
+            mode: 'TITLE', // 'TITLE', 'CUTSCENE', 'PLAYING', 'DIALOGUE', 'QUIZ', 'MODAL'
+            stars: 0,
+            completedChapters: new Set(),
+            activeChapterId: 1,
+            collectedWorldStars: new Set(),
+            talkedBonusNPCs: new Set(),
+            nearbyNPC: null,
+            currentDialogueNPC: null,
+            currentQuiz: null,
+            finaleShown: false
+        };
+
+        /* =========================================================
+           4. ENJIN THREE.JS (DUNIA TERBUKA 3D PULAU KIRA-KIRA)
+           ========================================================= */
+        let scene, camera, renderer, clock;
+        let playerGroup, playerParts, waypointArrow;
+        let clouds = [], floatingStars = [], npcs = [], obstacles = [], particles = [], waterMesh;
+        let islandRadius = 42;
+
+        // Kawalan Pemain & Kamera
+        const playerState = {
+            pos: new THREE.Vector3(0, 0, 7),
+            velY: 0,
+            isGrounded: true,
+            facingAngle: Math.PI, // menghadap ke utara (-Z)
+            speed: 10.5,
+            walkPhase: 0,
+            isMoving: false,
+            celebrateTimer: 0
+        };
+
+        const camState = {
+            yaw: 0, // pusingan mendatar
+            pitch: 0.42, // sudut dongak
+            distance: 11.5,
+            currentPos: new THREE.Vector3(0, 14, 24),
+            currentLook: new THREE.Vector3(0, 1.5, 0),
+            isDragging: false,
+            lastPointerX: 0,
+            lastPointerY: 0,
+            pointerId: null
+        };
+
+        // Input Keyboard & Joystick
+        const inputState = {
+            joyX: 0,
+            joyY: 0,
+            keys: {}
+        };
+
+        // Cutscene Engine State
+        let cutsceneData = null;
+
+        /* ---------------------------------------------------------
+           Fungsi Pembantu Mencipta Bahan & Geometri Kartun Comel
+           --------------------------------------------------------- */
+        function toonMat(color, emissive = 0x000000, roughness = 0.55) {
+            return new THREE.MeshStandardMaterial({
+                color: color,
+                emissive: emissive,
+                emissiveIntensity: emissive ? 0.35 : 0,
+                roughness: roughness,
+                metalness: 0.05
+            });
+        }
+
+        /* ---------------------------------------------------------
+           Bina Watak Kartun Chibi 3D Comel (Pemain & NPC)
+           --------------------------------------------------------- */
+        function createCuteCharacter(config) {
+            const root = new THREE.Group();
+            const bodyPivot = new THREE.Group();
+            root.add(bodyPivot);
+
+            const skinMat = toonMat(config.skinColor || 0xffe0bd);
+            const shirtMat = toonMat(config.shirtColor || 0x38bdf8);
+            const pantsMat = toonMat(config.pantsColor || 0x1e40af);
+            const accentMat = toonMat(config.accentColor || 0xfde047);
+            const eyeMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.15, metalness: 0.2 });
+            const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const blushMat = new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.55 });
+
+            // Badan Chibi
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 0.85, 16), shirtMat);
+            torso.position.y = 0.95;
+            torso.castShadow = true;
+            bodyPivot.add(torso);
+
+            // Pinggul / seluar
+            const hip = new THREE.Mesh(new THREE.SphereGeometry(0.51, 16, 12), pantsMat);
+            hip.position.y = 0.58;
+            hip.scale.set(1, 0.6, 1);
+            bodyPivot.add(hip);
+
+            // Kepala Besar Comel (Chibi)
+            const headGroup = new THREE.Group();
+            headGroup.position.y = 1.82;
+            bodyPivot.add(headGroup);
+
+            const headColor = config.headColor || config.skinColor || 0xffe0bd;
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.68, 22, 18), toonMat(headColor));
+            head.scale.set(1.04, 0.96, 1.0);
+            head.castShadow = true;
+            headGroup.add(head);
+
+            // Mata Berkilau Comel (Kiri & Kanan)
+            [-0.24, 0.24].forEach(ex => {
+                // Jika panda, tambah tompok hitam mata
+                if (config.species === 'panda') {
+                    const patch = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), toonMat(0x1f2937));
+                    patch.position.set(ex, 0.04, 0.56);
+                    patch.scale.set(1.1, 0.9, 0.45);
+                    headGroup.add(patch);
+                }
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), eyeMat);
+                eye.position.set(ex, 0.05, 0.62);
+                headGroup.add(eye);
+
+                const shine = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), shineMat);
+                shine.position.set(ex + 0.035, 0.09, 0.70);
+                headGroup.add(shine);
+
+                // Pipi merah jambu (blush)
+                const blush = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 10), blushMat);
+                blush.position.set(ex * 1.45, -0.10, 0.58);
+                blush.scale.set(1.2, 0.65, 0.35);
+                headGroup.add(blush);
+            });
+
+            // Mulut senyum / paruh
+            if (config.species === 'owl') {
+                const beak = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.24, 10), toonMat(0xf59e0b));
+                beak.rotation.x = Math.PI / 2;
+                beak.position.set(0, -0.05, 0.70);
+                headGroup.add(beak);
+            } else {
+                const smile = new THREE.Mesh(new THREE.TorusGeometry(0.10, 0.025, 8, 16, Math.PI), toonMat(0x7c2d12));
+                smile.rotation.z = Math.PI;
+                smile.position.set(0, -0.10, 0.63);
+                headGroup.add(smile);
+            }
+
+            // Ciri Khas Mengikut Spesies / Watak
+            if (config.species === 'player') {
+                // Rambut & Topi Pengembara Kipas Comel
+                const cap = new THREE.Mesh(new THREE.SphereGeometry(0.71, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), toonMat(0xef4444));
+                cap.position.y = 0.08;
+                cap.castShadow = true;
+                headGroup.add(cap);
+
+                const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 16, 1, false, -0.9, 1.8), toonMat(0xfde047));
+                visor.position.set(0, 0.22, 0.42);
+                visor.rotation.x = 0.22;
+                headGroup.add(visor);
+
+                // Pom-pom atas topi
+                const pom = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), toonMat(0xfde047));
+                pom.position.y = 0.84;
+                headGroup.add(pom);
+
+                // Beg galas pengembara
+                const pack = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.68, 0.34), toonMat(0xf59e0b));
+                pack.position.set(0, 1.0, -0.45);
+                pack.castShadow = true;
+                bodyPivot.add(pack);
+            } else if (config.species === 'bunny') {
+                // Telinga Arnab Panjang Comel
+                [-0.25, 0.25].forEach((ex, i) => {
+                    const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.85, 12), toonMat(0xfff1f2));
+                    ear.position.set(ex, 0.85, 0);
+                    ear.rotation.z = i === 0 ? 0.18 : -0.18;
+                    ear.castShadow = true;
+                    headGroup.add(ear);
+
+                    const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.65, 10), toonMat(0xf9a8d4));
+                    inner.position.set(ex, 0.83, 0.06);
+                    inner.rotation.z = i === 0 ? 0.18 : -0.18;
+                    headGroup.add(inner);
+                });
+                // Reben bunga
+                const bow = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), toonMat(0xf43f5e));
+                bow.position.set(0.35, 0.52, 0.3);
+                headGroup.add(bow);
+            } else if (config.species === 'cat') {
+                // Telinga Kucing + Topi Kelasi
+                [-0.42, 0.42].forEach((ex, i) => {
+                    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 10), toonMat(0xfb923c));
+                    ear.position.set(ex, 0.58, 0.05);
+                    ear.rotation.z = i === 0 ? 0.35 : -0.35;
+                    headGroup.add(ear);
+                });
+                const sailorHat = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.42, 0.26, 16), toonMat(0xffffff));
+                sailorHat.position.set(0, 0.72, 0);
+                headGroup.add(sailorHat);
+                const band = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.09, 16), toonMat(0x0284c7));
+                band.position.set(0, 0.63, 0);
+                headGroup.add(band);
+            } else if (config.species === 'panda') {
+                // Telinga Panda Bulat + Topi Cef
+                [-0.48, 0.48].forEach(ex => {
+                    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), toonMat(0x1f2937));
+                    ear.position.set(ex, 0.55, 0);
+                    headGroup.add(ear);
+                });
+                const chefBase = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.28, 16), toonMat(0xffffff));
+                chefBase.position.y = 0.72;
+                headGroup.add(chefBase);
+                const chefPuff = new THREE.Mesh(new THREE.SphereGeometry(0.48, 14, 12), toonMat(0xffffff));
+                chefPuff.position.y = 0.96;
+                chefPuff.scale.set(1.1, 0.78, 1.1);
+                headGroup.add(chefPuff);
+            } else if (config.species === 'robot') {
+                // Antena & Visor Robot Comel
+                const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.45, 8), toonMat(0x94a3b8));
+                stem.position.y = 0.85;
+                headGroup.add(stem);
+                const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), toonMat(0x38bdf8, 0x38bdf8));
+                bulb.position.y = 1.12;
+                headGroup.add(bulb);
+                // Telinga fon kepala
+                [-0.68, 0.68].forEach(ex => {
+                    const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.18, 12), toonMat(0x6366f1));
+                    ear.rotation.z = Math.PI / 2;
+                    ear.position.set(ex, 0.05, 0);
+                    headGroup.add(ear);
+                });
+            } else if (config.species === 'owl') {
+                // Cermin Mata & Topi Graduasi Cikgu Hoot
+                [-0.24, 0.24].forEach(ex => {
+                    const frame = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 8, 16), toonMat(0xf59e0b));
+                    frame.position.set(ex, 0.06, 0.63);
+                    headGroup.add(frame);
+                });
+                const gradBase = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.48, 0.22, 16), toonMat(0x1e293b));
+                gradBase.position.y = 0.68;
+                headGroup.add(gradBase);
+                const gradTop = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.95), toonMat(0x1e293b));
+                gradTop.position.y = 0.82;
+                gradTop.rotation.y = Math.PI / 4;
+                headGroup.add(gradTop);
+            } else if (config.species === 'bear') {
+                [-0.48, 0.48].forEach(ex => {
+                    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), toonMat(0xb45309));
+                    ear.position.set(ex, 0.56, 0);
+                    headGroup.add(ear);
+                });
+                const bowtie = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.12), toonMat(0xef4444));
+                bowtie.position.set(0, 1.30, 0.42);
+                bodyPivot.add(bowtie);
+            } else if (config.species === 'frog') {
+                // Mata katak comel di atas kepala
+                [-0.32, 0.32].forEach(ex => {
+                    const bump = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), toonMat(0x4ade80));
+                    bump.position.set(ex, 0.55, 0.22);
+                    headGroup.add(bump);
+                    const fEye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), eyeMat);
+                    fEye.position.set(ex, 0.58, 0.38);
+                    headGroup.add(fEye);
+                });
+            }
+
+            // Lengan (Kiri & Kanan)
+            const armL = new THREE.Group();
+            armL.position.set(-0.56, 1.24, 0);
+            const armMeshL = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.62, 12), shirtMat);
+            armMeshL.position.y = -0.24;
+            armMeshL.castShadow = true;
+            armL.add(armMeshL);
+            const handL = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), skinMat);
+            handL.position.y = -0.55;
+            armL.add(handL);
+            bodyPivot.add(armL);
+
+            const armR = new THREE.Group();
+            armR.position.set(0.56, 1.24, 0);
+            const armMeshR = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.62, 12), shirtMat);
+            armMeshR.position.y = -0.24;
+            armMeshR.castShadow = true;
+            armR.add(armMeshR);
+            const handR = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), skinMat);
+            handR.position.y = -0.55;
+            armR.add(handR);
+            bodyPivot.add(armR);
+
+            // Kaki (Kiri & Kanan)
+            const legL = new THREE.Group();
+            legL.position.set(-0.22, 0.50, 0);
+            const legMeshL = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.14, 0.45, 12), pantsMat);
+            legMeshL.position.y = -0.20;
+            legL.add(legMeshL);
+            const shoeL = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), accentMat);
+            shoeL.position.set(0, -0.42, 0.08);
+            shoeL.scale.set(1, 0.65, 1.35);
+            legL.add(shoeL);
+            bodyPivot.add(legL);
+
+            const legR = new THREE.Group();
+            legR.position.set(0.22, 0.50, 0);
+            const legMeshR = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.14, 0.45, 12), pantsMat);
+            legMeshR.position.y = -0.20;
+            legR.add(legMeshR);
+            const shoeR = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), accentMat);
+            shoeR.position.set(0, -0.42, 0.08);
+            shoeR.scale.set(1, 0.65, 1.35);
+            legR.add(shoeR);
+            bodyPivot.add(legR);
+
+            return {
+                root,
+                bodyPivot,
+                headGroup,
+                armL,
+                armR,
+                legL,
+                legR
+            };
+        }
+
+        /* ---------------------------------------------------------
+           Bina Persekitaran Pulau Kira-Kira 3D (4 Zon + Dataran)
+           --------------------------------------------------------- */
+        function buildWorld() {
+            // 1. Lautan Biru Berkilau
+            const waterGeo = new THREE.CircleGeometry(190, 48);
+            const waterMat = new THREE.MeshStandardMaterial({
+                color: 0x38bdf8,
+                roughness: 0.25,
+                metalness: 0.1
+            });
+            waterMesh = new THREE.Mesh(waterGeo, waterMat);
+            waterMesh.rotation.x = -Math.PI / 2;
+            waterMesh.position.y = -1.2;
+            scene.add(waterMesh);
+
+            // 2. Pulau Utama (Pasir + Rumput Hijau Cerah)
+            const sandBase = new THREE.Mesh(
+                new THREE.CylinderGeometry(islandRadius + 3.5, islandRadius + 6, 2.2, 48),
+                toonMat(0xfde68a, 0x000000, 0.85)
+            );
+            sandBase.position.y = -1.1;
+            sandBase.receiveShadow = true;
+            scene.add(sandBase);
+
+            const grassTop = new THREE.Mesh(
+                new THREE.CylinderGeometry(islandRadius, islandRadius + 1.5, 1.0, 48),
+                toonMat(0x86efac, 0x000000, 0.8)
+            );
+            grassTop.position.y = -0.5;
+            grassTop.receiveShadow = true;
+            scene.add(grassTop);
+
+            // 3. Dataran Tengah (Plaza Batu Pastel & Air Pancut)
+            const plaza = new THREE.Mesh(
+                new THREE.CylinderGeometry(9.5, 9.8, 0.18, 32),
+                toonMat(0xfef3c7, 0x000000, 0.75)
+            );
+            plaza.position.y = 0.08;
+            plaza.receiveShadow = true;
+            scene.add(plaza);
+
+            // Jalan Berbatu ke 4 Zon (Utara, Timur, Barat, Selatan)
+            const pathColors = [0xfde68a, 0xfed7aa, 0xfbcfe8, 0xddd6fe];
+            const dirs = [
+                { dx: 0, dz: -1 }, // Utara - Bab 1
+                { dx: 1, dz: 0 },  // Timur - Bab 2
+                { dx: -1, dz: 0 }, // Barat - Bab 3
+                { dx: 0, dz: 1 }   // Selatan - Bab 4
+            ];
+            dirs.forEach((d, idx) => {
+                for (let step = 10; step <= 28; step += 3.2) {
+                    const stone = new THREE.Mesh(
+                        new THREE.CylinderGeometry(1.4, 1.5, 0.14, 12),
+                        toonMat(pathColors[idx])
+                    );
+                    stone.position.set(d.dx * step + Math.sin(step) * 0.4, 0.05, d.dz * step + Math.cos(step) * 0.4);
+                    stone.receiveShadow = true;
+                    scene.add(stone);
+                }
+            });
+
+            // Air Pancut Bintang di Tengah Dataran (x:0, z:-1)
+            const fountainGroup = new THREE.Group();
+            fountainGroup.position.set(0, 0, -1.5);
+            const fBasin = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.9, 0.8, 20), toonMat(0xe2e8f0));
+            fBasin.position.y = 0.4;
+            fBasin.castShadow = true;
+            fBasin.receiveShadow = true;
+            fountainGroup.add(fBasin);
+
+            const fWater = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.65, 20), toonMat(0x38bdf8, 0x0ea5e9, 0.2));
+            fWater.position.y = 0.52;
+            fountainGroup.add(fWater);
+
+            const fPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 2.4, 12), toonMat(0xf8fafc));
+            fPillar.position.y = 1.4;
+            fPillar.castShadow = true;
+            fountainGroup.add(fPillar);
+
+            const fStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), toonMat(0xfacc15, 0xf59e0b, 0.25));
+            fStar.position.y = 3.1;
+            fStar.name = 'fountainStar';
+            fountainGroup.add(fStar);
+            scene.add(fountainGroup);
+            obstacles.push({ x: 0, z: -1.5, r: 3.1 });
+
+            // Gerbang Pelangi di Utara Dataran
+            const rainbowColors = [0xef4444, 0xf97316, 0xfacc15, 0x4ade80, 0x38bdf8, 0xa855f7];
+            rainbowColors.forEach((col, i) => {
+                const arch = new THREE.Mesh(
+                    new THREE.TorusGeometry(4.8 - i * 0.28, 0.16, 10, 28, Math.PI),
+                    toonMat(col)
+                );
+                arch.position.set(0, 0, -10.5);
+                scene.add(arch);
+            });
+
+            // ---------------------------------------------------------
+            // ZON BAB 1 (UTARA): Hutan Ceria & Rumah Cendawan Mimi
+            // ---------------------------------------------------------
+            const zone1Floor = new THREE.Mesh(new THREE.CircleGeometry(11, 24), toonMat(0x4ade80));
+            zone1Floor.rotation.x = -Math.PI / 2;
+            zone1Floor.position.set(0, 0.03, -27);
+            zone1Floor.receiveShadow = true;
+            scene.add(zone1Floor);
+
+            createMushroomHouse(-6.5, -31, 0xf43f5e);
+            createMushroomHouse(6.5, -30, 0xf97316);
+            // Petak Lobak Comel
+            for (let i = 0; i < 6; i++) {
+                const cx = -3.5 + i * 1.4;
+                const carrotTop = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.8, 8), toonMat(0x22c55e));
+                carrotTop.position.set(cx, 0.4, -33.5);
+                scene.add(carrotTop);
+            }
+
+            // ---------------------------------------------------------
+            // ZON BAB 2 (TIMUR): Pantai Teluk Bintang & Rumah Api Koko
+            // ---------------------------------------------------------
+            const beachFloor = new THREE.Mesh(new THREE.CircleGeometry(12, 24), toonMat(0xfef08a));
+            beachFloor.rotation.x = -Math.PI / 2;
+            beachFloor.position.set(27, 0.04, 0);
+            beachFloor.receiveShadow = true;
+            scene.add(beachFloor);
+
+            createLighthouse(32, -6);
+            createPalmTree(24, -8);
+            createPalmTree(30, 8);
+            createPalmTree(20, 9);
+
+            // Peti Harta Karun Comel
+            const chest = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.3, 1.3), toonMat(0xb45309));
+            chest.position.set(30, 0.65, 2.5);
+            chest.rotation.y = -0.5;
+            chest.castShadow = true;
+            scene.add(chest);
+            const chestGold = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.25, 1.36), toonMat(0xfacc15));
+            chestGold.position.set(30, 0.9, 2.5);
+            chestGold.rotation.y = -0.5;
+            scene.add(chestGold);
+            obstacles.push({ x: 30, z: 2.5, r: 1.5 });
+
+            // ---------------------------------------------------------
+            // ZON BAB 3 (BARAT): Pasar Pelangi & Kedai Kek Chef Pao
+            // ---------------------------------------------------------
+            const marketFloor = new THREE.Mesh(new THREE.CircleGeometry(11.5, 24), toonMat(0xfce7f3));
+            marketFloor.rotation.x = -Math.PI / 2;
+            marketFloor.position.set(-27, 0.04, 0);
+            marketFloor.receiveShadow = true;
+            scene.add(marketFloor);
+
+            createMarketStall(-31, -5, 0xec4899);
+            createMarketStall(-31, 6, 0x3b82f6);
+            // Kek Gergasi Hiasan
+            const cakeBase = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.9, 1.2, 20), toonMat(0xfde68a));
+            cakeBase.position.set(-27, 0.6, -8.5);
+            cakeBase.castShadow = true;
+            scene.add(cakeBase);
+            const cakeFrost = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.85, 0.4, 20), toonMat(0xf472b6));
+            cakeFrost.position.set(-27, 1.2, -8.5);
+            scene.add(cakeFrost);
+            const cherry = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 12), toonMat(0xef4444));
+            cherry.position.set(-27, 1.65, -8.5);
+            scene.add(cherry);
+            obstacles.push({ x: -27, z: -8.5, r: 2.2 });
+
+            // ---------------------------------------------------------
+            // ZON BAB 4 (SELATAN): Taman Kristal & Menara Jam Bibo
+            // ---------------------------------------------------------
+            const crystalFloor = new THREE.Mesh(new THREE.CircleGeometry(11.5, 24), toonMat(0xe0e7ff));
+            crystalFloor.rotation.x = -Math.PI / 2;
+            crystalFloor.position.set(0, 0.04, 27);
+            crystalFloor.receiveShadow = true;
+            scene.add(crystalFloor);
+
+            createClockTower(0, 33);
+            createCrystal(-7, 29, 0xa855f7);
+            createCrystal(7.5, 28, 0x38bdf8);
+            createCrystal(-6, 22, 0xec4899);
+            createCrystal(6.5, 22, 0x818cf8);
+
+            // ---------------------------------------------------------
+            // POKOK KARTUN & BUNGA SEKELILING PULAU
+            // ---------------------------------------------------------
+            const treeSpots = [
+                [-14, -14], [14, -14], [-15, -26], [15, -25],
+                [-14, 15], [14, 15], [-18, 22], [18, 21],
+                [-20, -16], [19, -17], [-34, -15], [-34, 16]
+            ];
+            treeSpots.forEach(([tx, tz], i) => {
+                createCartoonTree(tx, tz, i % 2 === 0 ? 0x22c55e : 0x4ade80);
+            });
+
+            // Bunga-bunga comel di merata rumput
+            const flowerColors = [0xf43f5e, 0xfacc15, 0xc084fc, 0x38bdf8, 0xfb923c];
+            for (let i = 0; i < 42; i++) {
+                const angle = (i / 42) * Math.PI * 2 + (i * 0.3);
+                const dist = 11 + (i % 7) * 3.8;
+                const fx = Math.cos(angle) * dist;
+                const fz = Math.sin(angle) * dist;
+                if (Math.hypot(fx, fz) < islandRadius - 2) {
+                    const flower = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.28, 8, 8),
+                        toonMat(flowerColors[i % flowerColors.length])
+                    );
+                    flower.position.set(fx, 0.2, fz);
+                    flower.scale.set(1, 0.5, 1);
+                    scene.add(flower);
+                }
+            }
+
+            // Awan Gebu 3D Berarak di Langit
+            for (let i = 0; i < 12; i++) {
+                const cloud = createFluffyCloud();
+                const ang = (i / 12) * Math.PI * 2;
+                const rad = 28 + (i % 3) * 18;
+                cloud.position.set(Math.cos(ang) * rad, 18 + (i % 4) * 3, Math.sin(ang) * rad);
+                cloud.userData = { angle: ang, radius: rad, speed: 0.015 + (i % 3) * 0.006 };
+                scene.add(cloud);
+                clouds.push(cloud);
+            }
+
+            // Bintang Ilmu Terapung Untuk Dikutip Di Dunia Terbuka (12 Bintang!)
+            const starPositions = [
+                [0, -13], [-10, -22], [10, -22],
+                [14, 0], [22, -10], [22, 10],
+                [-14, 0], [-22, -10], [-22, 10],
+                [0, 15], [-10, 25], [10, 25]
+            ];
+            starPositions.forEach(([sx, sz], idx) => {
+                createWorldStar(sx, sz, 'wstar_' + idx);
+            });
+        }
+
+        function createCartoonTree(x, z, leafColor) {
+            const g = new THREE.Group();
+            g.position.set(x, 0, z);
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.62, 2.8, 10), toonMat(0x92400e));
+            trunk.position.y = 1.4;
+            trunk.castShadow = true;
+            g.add(trunk);
+
+            const foliage1 = new THREE.Mesh(new THREE.SphereGeometry(1.9, 14, 12), toonMat(leafColor));
+            foliage1.position.y = 3.5;
+            foliage1.castShadow = true;
+            g.add(foliage1);
+
+            const foliage2 = new THREE.Mesh(new THREE.SphereGeometry(1.35, 12, 10), toonMat(0x86efac));
+            foliage2.position.set(0.6, 4.6, 0.3);
+            g.add(foliage2);
+
+            scene.add(g);
+            obstacles.push({ x, z, r: 1.1 });
+        }
+
+        function createPalmTree(x, z) {
+            const g = new THREE.Group();
+            g.position.set(x, 0, z);
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.55, 5.2, 10), toonMat(0xb45309));
+            trunk.position.y = 2.6;
+            trunk.rotation.z = 0.12;
+            trunk.castShadow = true;
+            g.add(trunk);
+
+            for (let i = 0; i < 6; i++) {
+                const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.65, 2.6, 6), toonMat(0x22c55e));
+                const a = (i / 6) * Math.PI * 2;
+                leaf.position.set(-0.3 + Math.cos(a) * 1.1, 5.1, Math.sin(a) * 1.1);
+                leaf.rotation.z = -Math.PI / 2.6;
+                leaf.rotation.y = -a;
+                leaf.castShadow = true;
+                g.add(leaf);
+            }
+            scene.add(g);
+            obstacles.push({ x, z, r: 0.95 });
+        }
+
+        function createMushroomHouse(x, z, capColor) {
+            const g = new THREE.Group();
+            g.position.set(x, 0, z);
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.3, 3.0, 16), toonMat(0xfef3c7));
+            stem.position.y = 1.5;
+            stem.castShadow = true;
+            g.add(stem);
+
+            const cap = new THREE.Mesh(new THREE.SphereGeometry(3.3, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), toonMat(capColor));
+            cap.position.y = 2.8;
+            cap.castShadow = true;
+            g.add(cap);
+
+            // Bintik putih pada bumbung cendawan
+            for (let i = 0; i < 5; i++) {
+                const a = (i / 5) * Math.PI * 2;
+                const spot = new THREE.Mesh(new THREE.SphereGeometry(0.48, 10, 10), toonMat(0xffffff));
+                spot.position.set(Math.cos(a) * 2.2, 4.4, Math.sin(a) * 2.2);
+                g.add(spot);
+            }
+
+            const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.7, 0.3), toonMat(0x78350f));
+            door.position.set(0, 0.85, 2.15);
+            g.add(door);
+
+            scene.add(g);
+            obstacles.push({ x, z, r: 2.7 });
+        }
+
+        function createLighthouse(x, z) {
+            const g = new THREE.Group();
+            g.position.set(x, 0, z);
+            const b1 = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.1, 3.2, 16), toonMat(0xffffff));
+            b1.position.y = 1.6;
+            b1.castShadow = true;
+            g.add(b1);
+
+            const b2 = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.6, 2.4, 16), toonMat(0xef4444));
+            b2.position.y = 4.4;
+            b2.castShadow = true;
+            g.add(b2);
+
+            const lamp = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.1, 1.3, 14), toonMat(0xfef08a, 0xfacc15));
+            lamp.position.y = 6.2;
+            g.add(lamp);
+
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(1.5, 1.6, 16), toonMat(0xef4444));
+            roof.position.y = 7.6;
+            g.add(roof);
+
+            scene.add(g);
+            obstacles.push({ x, z, r: 2.5 });
+        }
+
+        function createMarketStall(x, z, awningColor) {
+            const g = new THREE.Group();
+            g.position.set(x, 0, z);
+            const counter = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.4, 2.0), toonMat(0xfde68a));
+            counter.position.y = 0.7;
+            counter.castShadow = true;
+            g.add(counter);
+
+            [[-1.7, -0.8], [1.7, -0.8], [-1.7, 0.8], [1.7, 0.8]].forEach(([px, pz]) => {
+                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3.2, 8), toonMat(0x92400e));
+                post.position.set(px, 1.6, pz);
+                g.add(post);
+            });
+
+            const roof = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.55, 2.7), toonMat(awningColor));
+            roof.position.y = 3.3;
+            roof.castShadow = true;
+            g.add(roof);
+
+            scene.add(g);
+            obstacles.push({ x, z, r: 2.5 });
+        }
+
+        function createClockTower(x, z) {
+            const g = new THREE.Group();
+            g.position.set(x, 0, z);
+            const tower = new THREE.Mesh(new THREE.BoxGeometry(3.6, 8.0, 3.6), toonMat(0x818cf8));
+            tower.position.y = 4.0;
+            tower.castShadow = true;
+            g.add(tower);
+
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(3.0, 3.2, 4), toonMat(0xfacc15));
+            roof.position.y = 9.6;
+            roof.rotation.y = Math.PI / 4;
+            g.add(roof);
+
+            // Muka Jam Comel menghadap utara (-Z)
+            const face = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 0.25, 20), toonMat(0xffffff));
+            face.rotation.x = Math.PI / 2;
+            face.position.set(0, 6.2, -1.85);
+            g.add(face);
+
+            const hand1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.9, 0.1), toonMat(0x1e293b));
+            hand1.position.set(0, 6.55, -2.02);
+            g.add(hand1);
+            const hand2 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.14, 0.1), toonMat(0xef4444));
+            hand2.position.set(0.3, 6.2, -2.02);
+            g.add(hand2);
+
+            scene.add(g);
+            obstacles.push({ x, z, r: 2.8 });
+        }
+
+        function createCrystal(x, z, col) {
+            const c = new THREE.Mesh(new THREE.OctahedronGeometry(1.2, 0), toonMat(col, col, 0.2));
+            c.position.set(x, 1.5, z);
+            c.scale.set(0.8, 1.8, 0.8);
+            c.castShadow = true;
+            scene.add(c);
+            obstacles.push({ x, z, r: 1.3 });
+        }
+
+        function createFluffyCloud() {
+            const g = new THREE.Group();
+            const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
+            [[0,0,0, 2.2], [-1.8,-0.3,0, 1.6], [1.8,-0.2,0.2, 1.7], [0.5,0.6,-0.5, 1.5]].forEach(([x,y,z,r]) => {
+                const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat);
+                puff.position.set(x, y, z);
+                g.add(puff);
+            });
+            return g;
+        }
+
+        function createWorldStar(x, z, id) {
+            const g = new THREE.Group();
+            g.position.set(x, 1.4, z);
+            const star = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.62, 0),
+                toonMat(0xfacc15, 0xf59e0b, 0.2)
+            );
+            g.add(star);
+
+            const ring = new THREE.Mesh(
+                new THREE.RingGeometry(0.55, 0.72, 16),
+                new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0.6 })
+            );
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.y = -1.32;
+            g.add(ring);
+
+            g.userData = { id, baseY: 1.4, collected: false };
+            scene.add(g);
+            floatingStars.push(g);
+        }
+
+        /* ---------------------------------------------------------
+           Bina Semua NPC Comel Di Dunia Terbuka
+           --------------------------------------------------------- */
+        function spawnNPCs() {
+            const npcDefs = [
+                {
+                    id: 'hoot',
+                    name: 'Cikgu Hoot',
+                    role: 'PEMBIMBING',
+                    emoji: '🦉',
+                    x: 4.5, z: -3.5, rotY: -0.6,
+                    type: 'guide',
+                    config: { species: 'owl', headColor: 0x92400e, skinColor: 0xfef3c7, shirtColor: 0x1d4ed8, pantsColor: 0x1e293b, accentColor: 0xf59e0b }
+                },
+                {
+                    id: 'mimi',
+                    name: 'Mimi si Arnab',
+                    role: 'BAB 1',
+                    emoji: '🐰',
+                    x: 0, z: -26, rotY: 0,
+                    type: 'chapter',
+                    chapterId: 1,
+                    config: { species: 'bunny', headColor: 0xfff1f2, skinColor: 0xfff1f2, shirtColor: 0xec4899, pantsColor: 0xf472b6, accentColor: 0xfef08a }
+                },
+                {
+                    id: 'koko',
+                    name: 'Kapten Koko',
+                    role: 'BAB 2',
+                    emoji: '🐱',
+                    x: 26, z: 0, rotY: -Math.PI / 2,
+                    type: 'chapter',
+                    chapterId: 2,
+                    config: { species: 'cat', headColor: 0xfb923c, skinColor: 0xfed7aa, shirtColor: 0x0284c7, pantsColor: 0x1e3a8a, accentColor: 0xfacc15 }
+                },
+                {
+                    id: 'pao',
+                    name: 'Chef Pao si Panda',
+                    role: 'BAB 3',
+                    emoji: '🐼',
+                    x: -26, z: 0, rotY: Math.PI / 2,
+                    type: 'chapter',
+                    chapterId: 3,
+                    config: { species: 'panda', headColor: 0xffffff, skinColor: 0xffffff, shirtColor: 0xf43f5e, pantsColor: 0x1f2937, accentColor: 0xfde047 }
+                },
+                {
+                    id: 'bibo',
+                    name: 'Bibo si Robot',
+                    role: 'BAB 4',
+                    emoji: '🤖',
+                    x: 0, z: 26, rotY: Math.PI,
+                    type: 'chapter',
+                    chapterId: 4,
+                    config: { species: 'robot', headColor: 0x7dd3fc, skinColor: 0xbae6fd, shirtColor: 0x6366f1, pantsColor: 0x312e81, accentColor: 0x38bdf8 }
+                },
+                {
+                    id: 'lulu',
+                    name: 'Lulu si Beruang',
+                    role: 'RAKAN PULAU',
+                    emoji: '🐻',
+                    x: -11, z: -12, rotY: 0.7,
+                    type: 'bonus',
+                    tipText: 'Hai kawan! Petua Matematik Tahun 3 daripada Lulu: Bila tambah nombor ribu, susun ikut rumah Sa, Puluh, Ratus & Ribu supaya tak keliru! Nah, ambil +2 Bintang bonus daripada saya! ⭐',
+                    config: { species: 'bear', headColor: 0xd97706, skinColor: 0xfde68a, shirtColor: 0x16a34a, pantsColor: 0x14532d, accentColor: 0xfacc15 }
+                },
+                {
+                    id: 'toto',
+                    name: 'Toto si Katak',
+                    role: 'RAKAN PULAU',
+                    emoji: '🐸',
+                    x: 12, z: 12, rotY: -2.2,
+                    type: 'bonus',
+                    tipText: 'Krok-krok! Tahukah kamu 1 kg sama dengan 1,000 g, dan 1 liter sama dengan 1,000 ml? Ingat angka 1,000 ya! Ini +2 Bintang untuk semangat kamu! ⭐',
+                    config: { species: 'frog', headColor: 0x4ade80, skinColor: 0x86efac, shirtColor: 0xf59e0b, pantsColor: 0x0284c7, accentColor: 0xfef08a }
+                }
+            ];
+
+            npcDefs.forEach(def => {
+                const charObj = createCuteCharacter(def.config);
+                charObj.root.position.set(def.x, 0, def.z);
+                charObj.root.rotation.y = def.rotY;
+
+                // Gelung Interaksi Bercahaya di bawah kaki NPC
+                const ringMat = new THREE.MeshBasicMaterial({
+                    color: def.type === 'chapter' ? 0xfacc15 : 0x38bdf8,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.7
+                });
+                const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.4, 24), ringMat);
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.y = 0.08;
+                charObj.root.add(ring);
+
+                // Penanda Misi Terapung di Atas Kepala NPC (!)
+                const marker = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(0.36, 0),
+                    toonMat(def.type === 'chapter' ? 0xfacc15 : 0x38bdf8, def.type === 'chapter' ? 0xf59e0b : 0x0284c7)
+                );
+                marker.position.y = 3.4;
+                charObj.root.add(marker);
+
+                scene.add(charObj.root);
+                obstacles.push({ x: def.x, z: def.z, r: 0.9 });
+
+                npcs.push({
+                    ...def,
+                    charObj,
+                    ring,
+                    marker,
+                    baseRotY: def.rotY
+                });
+            });
+        }
+
+        /* ---------------------------------------------------------
+           Bina Pemain & Anak Panah Penunjuk Arah Misi (Waypoint)
+           --------------------------------------------------------- */
+        function spawnPlayer() {
+            playerParts = createCuteCharacter({
+                species: 'player',
+                skinColor: 0xffe4c4,
+                shirtColor: 0x38bdf8,
+                pantsColor: 0x2563eb,
+                accentColor: 0xf59e0b
+            });
+            playerGroup = playerParts.root;
+            playerGroup.position.copy(playerState.pos);
+            scene.add(playerGroup);
+
+            // Anak Panah Emas Terapung Di Atas Pemain (Menunjuk arah ke NPC Misi Seterusnya)
+            waypointArrow = new THREE.Group();
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.72, 10), toonMat(0xfacc15, 0xf59e0b));
+            cone.rotation.x = Math.PI / 2;
+            cone.position.z = 0.25;
+            waypointArrow.add(cone);
+
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.45, 8), toonMat(0xfef08a, 0xf59e0b));
+            shaft.rotation.x = Math.PI / 2;
+            shaft.position.z = -0.22;
+            waypointArrow.add(shaft);
+
+            waypointArrow.position.set(0, 3.35, 0);
+            playerGroup.add(waypointArrow);
+        }
+
+        /* ---------------------------------------------------------
+           Kesan Partikel 3D (Kilauan Bintang, Debu Larian, Bunga Api)
+           --------------------------------------------------------- */
+        function spawnBurstParticles(pos, colorHex = 0xfacc15, count = 16) {
+            const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+            for (let i = 0; i < count; i++) {
+                const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), mat);
+                mesh.position.copy(pos);
+                const angle = Math.random() * Math.PI * 2;
+                const spd = 2.5 + Math.random() * 4.5;
+                mesh.userData = {
+                    vx: Math.cos(angle) * spd,
+                    vy: 3.5 + Math.random() * 5.0,
+                    vz: Math.sin(angle) * spd,
+                    life: 0.75 + Math.random() * 0.45
+                };
+                scene.add(mesh);
+                particles.push(mesh);
+            }
+        }
+
+        /* =========================================================
+           5. SISTEM TRANSISI & CUTSCENE SINEMATIK 3D
+           ========================================================= */
+        function playTransition(text, midCallback, endCallback) {
+            const curtain = document.getElementById('transition-curtain');
+            const label = document.getElementById('transition-text');
+            label.textContent = text || 'Memuatkan...';
+            curtain.classList.add('active');
+
+            setTimeout(() => {
+                if (midCallback) midCallback();
+                setTimeout(() => {
+                    curtain.classList.remove('active');
+                    if (endCallback) endCallback();
+                }, 420);
+            }, 560);
+        }
+
+        function startCutscene(badgeText, shots, onComplete) {
+            GameState.mode = 'CUTSCENE';
+            document.body.classList.add('cutscene-mode');
+            document.getElementById('hud-layer').classList.add('hidden');
+            document.getElementById('cutscene-ui').classList.remove('hidden');
+            document.getElementById('cutscene-badge').textContent = badgeText;
+
+            cutsceneData = {
+                shots,
+                index: 0,
+                elapsed: 0,
+                onComplete
+            };
+            applyCutsceneShotUI(shots[0]);
+        }
+
+        function applyCutsceneShotUI(shot) {
+            document.getElementById('cutscene-speaker').textContent = shot.speaker;
+            document.getElementById('cutscene-subtitle').textContent = shot.subtitle;
+            SoundFX.playTalk();
+        }
+
+        function finishCutscene() {
+            if (!cutsceneData) return;
+            const cb = cutsceneData.onComplete;
+            cutsceneData = null;
+            document.body.classList.remove('cutscene-mode');
+            document.getElementById('cutscene-ui').classList.add('hidden');
+            GameState.mode = 'PLAYING';
+            document.getElementById('hud-layer').classList.remove('hidden');
+            if (cb) cb();
+        }
+
+        function playIntroCutscene() {
+            const shots = [
+                {
+                    duration: 3.4,
+                    speaker: '🦉 Cikgu Hoot',
+                    subtitle: 'Selamat datang ke Pulau Kira-Kira 3D! Dunia ceria untuk menguasai Matematik Tahun 3!',
+                    fromPos: new THREE.Vector3(0, 26, 48),
+                    toPos: new THREE.Vector3(24, 18, 30),
+                    fromLook: new THREE.Vector3(0, 1, 0),
+                    toLook: new THREE.Vector3(0, 2, -4)
+                },
+                {
+                    duration: 3.4,
+                    speaker: '🐰 Mimi & 🐱 Kapten Koko',
+                    subtitle: 'Jelajah Hutan Ceria di Utara dan Pantai Teluk Bintang di Timur untuk selesaikan misi Tambah, Tolak, Darab & Bahagi!',
+                    fromPos: new THREE.Vector3(16, 12, -16),
+                    toPos: new THREE.Vector3(34, 10, -8),
+                    fromLook: new THREE.Vector3(0, 2, -26),
+                    toLook: new THREE.Vector3(26, 2, 0)
+                },
+                {
+                    duration: 3.4,
+                    speaker: '🐼 Chef Pao & 🤖 Bibo',
+                    subtitle: 'Jangan lupa Pasar Pelangi di Barat dan Menara Jam Kristal di Selatan! Kumpul kesemua 4 Lencana Juara!',
+                    fromPos: new THREE.Vector3(-34, 11, 10),
+                    toPos: new THREE.Vector3(-10, 11, 36),
+                    fromLook: new THREE.Vector3(-26, 2, 0),
+                    toLook: new THREE.Vector3(0, 3, 28)
+                },
+                {
+                    duration: 2.8,
+                    speaker: '🦉 Cikgu Hoot',
+                    subtitle: 'Gunakan Joystick untuk berjalan bebas & tekan INTERAKSI apabila berdekatan rakan-rakan. Jom bermula!',
+                    fromPos: new THREE.Vector3(10, 8, 16),
+                    toPos: new THREE.Vector3(0, 5.5, 17.5),
+                    fromLook: new THREE.Vector3(2, 1.5, 2),
+                    toLook: new THREE.Vector3(0, 1.6, 7)
+                }
+            ];
+
+            startCutscene('🎬 PENGENALAN PULAU KIRA-KIRA', shots, () => {
+                updateHUD();
+                showToast('🧭 Ikuti anak panah emas ke Mimi si Arnab (Bab 1)!');
+            });
+        }
+
+        function playCelebrationCutscene(chapter, score, rewardStars) {
+            const npc = npcs.find(n => n.chapterId === chapter.id);
+            const focus = npc ? npc.charObj.root.position.clone() : playerState.pos.clone();
+
+            SoundFX.playFanfare();
+            spawnBurstParticles(focus.clone().add(new THREE.Vector3(0, 2.5, 0)), 0xfacc15, 26);
+            spawnBurstParticles(focus.clone().add(new THREE.Vector3(1.2, 3.2, 0)), 0xf472b6, 20);
+            spawnBurstParticles(focus.clone().add(new THREE.Vector3(-1.2, 3.2, 0)), 0x38bdf8, 20);
+
+            const shots = [
+                {
+                    duration: 3.2,
+                    speaker: `${chapter.emoji} ${chapter.npcName}`,
+                    subtitle: `Hooray!! Kamu berjaya menamatkan ${chapter.code}: ${chapter.title}! Hebat sungguh!`,
+                    fromPos: focus.clone().add(new THREE.Vector3(-6, 4.5, 6)),
+                    toPos: focus.clone().add(new THREE.Vector3(6, 5.5, 6)),
+                    fromLook: focus.clone().add(new THREE.Vector3(0, 1.8, 0)),
+                    toLook: focus.clone().add(new THREE.Vector3(0, 2.0, 0))
+                }
+            ];
+
+            startCutscene(`🎉 ${chapter.code} SELESAI!`, shots, () => {
+                openVictoryModal(chapter, score, rewardStars);
+            });
+        }
+
+        /* =========================================================
+           6. INTERAKSI NPC, DIALOG, PETA BAB & ENJIN KUIZ
+           ========================================================= */
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'bg-slate-900/85 text-white border-2 border-amber-300 font-bold text-xs sm:text-sm px-4 py-1.5 rounded-full shadow-xl animate-pop';
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-10px)';
+                setTimeout(() => el.remove(), 350);
+            }, 2600);
+        }
+
+        function updateHUD() {
+            document.getElementById('hud-stars').textContent = GameState.stars;
+            document.getElementById('hud-badges').textContent = `${GameState.completedChapters.size}/4`;
+
+            // Cari Bab aktif yang belum selesai
+            const nextChapter = CHAPTERS.find(c => !GameState.completedChapters.has(c.id)) || CHAPTERS[0];
+            GameState.activeChapterId = nextChapter.id;
+
+            if (GameState.completedChapters.size === 4) {
+                document.getElementById('hud-chapter-icon').textContent = '👑';
+                document.getElementById('hud-chapter-tag').textContent = 'JUARA';
+                document.getElementById('hud-mission-text').textContent = 'Semua 4 Bab Selesai! Jelajah Bebas!';
+            } else {
+                document.getElementById('hud-chapter-icon').textContent = nextChapter.emoji;
+                document.getElementById('hud-chapter-tag').textContent = nextChapter.code;
+                document.getElementById('hud-mission-text').textContent = `Jumpa ${nextChapter.npcName} (${nextChapter.title})`;
+            }
+
+            // Kemas kini warna penanda atas kepala NPC
+            npcs.forEach(n => {
+                if (n.type === 'chapter' && GameState.completedChapters.has(n.chapterId)) {
+                    n.marker.material.color.setHex(0x4ade80);
+                    n.marker.material.emissive.setHex(0x16a34a);
+                    n.ring.material.color.setHex(0x4ade80);
+                }
+            });
+        }
+
+        function interactWithNearbyNPC() {
+            if (GameState.mode !== 'PLAYING' || !GameState.nearbyNPC) return;
+            SoundFX.playTalk();
+            openDialogue(GameState.nearbyNPC);
+        }
+
+        function openDialogue(npc) {
+            GameState.mode = 'DIALOGUE';
+            GameState.currentDialogueNPC = npc;
+
+            // Pusingkan NPC menghadap pemain
+            const dx = playerState.pos.x - npc.charObj.root.position.x;
+            const dz = playerState.pos.z - npc.charObj.root.position.z;
+            npc.charObj.root.rotation.y = Math.atan2(dx, dz);
+
+            document.getElementById('hud-layer').classList.add('hidden');
+            const modal = document.getElementById('dialogue-modal');
+            modal.classList.remove('hidden');
+
+            document.getElementById('dlg-avatar').textContent = npc.emoji;
+            document.getElementById('dlg-role').textContent = npc.role;
+            document.getElementById('dlg-name').textContent = npc.name;
+
+            const statusPill = document.getElementById('dlg-status-pill');
+            const dlgText = document.getElementById('dlg-text');
+            const actions = document.getElementById('dlg-actions');
+            actions.innerHTML = '';
+
+            if (npc.type === 'chapter') {
+                const chapter = CHAPTERS.find(c => c.id === npc.chapterId);
+                const isDone = GameState.completedChapters.has(chapter.id);
+
+                statusPill.textContent = isDone ? '✅ Bab Selesai' : '⭐ Misi Utama';
+                statusPill.className = isDone
+                    ? 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700'
+                    : 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+
+                dlgText.textContent = isDone ? chapter.doneDialogue : chapter.introDialogue;
+
+                const btnMission = document.createElement('button');
+                btnMission.className = 'btn-cartoon btn-green px-5 py-2 text-sm sm:text-base font-bold';
+                btnMission.textContent = isDone ? '🔄 Main Semula Latihan' : `🚀 Mula Misi ${chapter.code}!`;
+                btnMission.onclick = () => {
+                    SoundFX.playClick();
+                    closeDialogue(false);
+                    startChapterQuiz(chapter);
+                };
+                actions.appendChild(btnMission);
+
+            } else if (npc.type === 'guide') {
+                const doneCount = GameState.completedChapters.size;
+                statusPill.textContent = `🏆 ${doneCount}/4 Lencana`;
+                statusPill.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700';
+
+                if (doneCount === 0) {
+                    dlgText.textContent = 'Selamat mengembara! Mulakan dengan berjumpa Mimi si Arnab di Hutan Ceria (Utara) untuk Bab 1: Tambah & Tolak. Ikuti anak panah emas di atas kepalamu ya!';
+                } else if (doneCount < 4) {
+                    const nextC = CHAPTERS.find(c => !GameState.completedChapters.has(c.id));
+                    dlgText.textContent = `Bagus sekali! Kamu sudah dapat ${doneCount} lencana! Misi seterusnya ialah ${nextC.code}: ${nextC.title} bersama ${nextC.npcName} di ${nextC.zoneName}.`;
+                } else {
+                    dlgText.textContent = 'Luar biasa!! Kamu sudah menamatkan kesemua 4 Bab Matematik Tahun 3! Kamu ialah Juara Pulau Kira-Kira yang sebenar! 👑';
+                }
+
+                const btnMap = document.createElement('button');
+                btnMap.className = 'btn-cartoon btn-purple px-5 py-2 text-sm font-bold';
+                btnMap.textContent = '🗺️ Buka Peta Bab';
+                btnMap.onclick = () => {
+                    SoundFX.playClick();
+                    closeDialogue(false);
+                    openMapModal();
+                };
+                actions.appendChild(btnMap);
+
+            } else if (npc.type === 'bonus') {
+                const alreadyClaimed = GameState.talkedBonusNPCs.has(npc.id);
+                statusPill.textContent = alreadyClaimed ? '💬 Rakan Mesra' : '🎁 Hadiah +2 ⭐';
+                statusPill.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-700';
+                dlgText.textContent = npc.tipText;
+
+                if (!alreadyClaimed) {
+                    GameState.talkedBonusNPCs.add(npc.id);
+                    GameState.stars += 2;
+                    SoundFX.playStar();
+                    spawnBurstParticles(npc.charObj.root.position.clone().add(new THREE.Vector3(0, 2, 0)), 0xfacc15, 16);
+                    updateHUD();
+                }
+            }
+
+            const btnClose = document.createElement('button');
+            btnClose.className = 'btn-cartoon btn-yellow px-5 py-2 text-sm sm:text-base font-bold';
+            btnClose.textContent = 'Nanti Dulu 👋';
+            btnClose.onclick = () => {
+                SoundFX.playClick();
+                closeDialogue(true);
+            };
+            actions.appendChild(btnClose);
+        }
+
+        function closeDialogue(returnToPlay = true) {
+            document.getElementById('dialogue-modal').classList.add('hidden');
+            GameState.currentDialogueNPC = null;
+            if (returnToPlay) {
+                GameState.mode = 'PLAYING';
+                document.getElementById('hud-layer').classList.remove('hidden');
+            }
+        }
+
+        /* ---------------------------------------------------------
+           ENJIN KUIZ MATEMATIK TAHUN 3 (5 SOALAN RAWAK SETIAP MISI)
+           --------------------------------------------------------- */
+        function shuffleArray(arr) {
+            const copy = arr.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function startChapterQuiz(chapter) {
+            GameState.mode = 'QUIZ';
+            // Pilih 5 soalan secara rawak daripada bank soalan bab ini
+            const selected = shuffleArray(chapter.questions).slice(0, 5);
+
+            GameState.currentQuiz = {
+                chapter,
+                questions: selected,
+                index: 0,
+                score: 0,
+                answered: false
+            };
+
+            document.getElementById('quiz-npc-emoji').textContent = chapter.emoji;
+            document.getElementById('quiz-chapter-title').textContent = `${chapter.code}: ${chapter.title}`;
+            document.getElementById('quiz-modal').classList.remove('hidden');
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            const qState = GameState.currentQuiz;
+            const item = qState.questions[qState.index];
+            qState.answered = false;
+
+            document.getElementById('quiz-progress-text').textContent = `Soalan ${qState.index + 1} daripada ${qState.questions.length}`;
+            document.getElementById('quiz-score-live').textContent = qState.score;
+            document.getElementById('quiz-progress-bar').style.width = `${((qState.index + 1) / qState.questions.length) * 100}%`;
+
+            document.getElementById('quiz-visual-icon').textContent = item.icon;
+            document.getElementById('quiz-topic-badge').textContent = item.topic;
+            document.getElementById('quiz-question-text').textContent = item.q;
+            document.getElementById('quiz-feedback-box').classList.add('hidden');
+
+            const grid = document.getElementById('quiz-options-grid');
+            grid.innerHTML = '';
+
+            const optColors = [
+                'bg-sky-50 hover:bg-sky-100 border-sky-300 text-sky-900',
+                'bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-900',
+                'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900',
+                'bg-pink-50 hover:bg-pink-100 border-pink-300 text-pink-900'
+            ];
+            const labels = ['A', 'B', 'C', 'D'];
+
+            item.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `border-[3px] rounded-2xl p-3 sm:p-3.5 text-left font-extrabold text-sm sm:text-lg shadow-sm transition-all active:scale-95 flex items-center gap-3 ${optColors[idx]}`;
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-full bg-white border-2 border-current flex items-center justify-center font-cartoon text-sm shrink-0">${labels[idx]}</span>
+                    <span class="leading-tight">${optText}</span>
+                `;
+                btn.onclick = () => handleQuizAnswer(idx, btn);
+                grid.appendChild(btn);
+            });
+        }
+
+        function handleQuizAnswer(selectedIdx, clickedBtn) {
+            const qState = GameState.currentQuiz;
+            if (!qState || qState.answered) return;
+            qState.answered = true;
+
+            const item = qState.questions[qState.index];
+            const isCorrect = selectedIdx === item.ans;
+            const buttons = document.querySelectorAll('#quiz-options-grid button');
+
+            buttons.forEach((b, i) => {
+                b.disabled = true;
+                if (i === item.ans) {
+                    b.className = 'border-[3px] rounded-2xl p-3 sm:p-3.5 text-left font-extrabold text-sm sm:text-lg bg-emerald-500 border-emerald-200 text-white shadow-md flex items-center gap-3 scale-[1.02]';
+                } else if (i === selectedIdx && !isCorrect) {
+                    b.className = 'border-[3px] rounded-2xl p-3 sm:p-3.5 text-left font-extrabold text-sm sm:text-lg bg-rose-500 border-rose-200 text-white opacity-90 flex items-center gap-3 animate-shake';
+                } else {
+                    b.classList.add('opacity-50');
+                }
+            });
+
+            const fbBox = document.getElementById('quiz-feedback-box');
+            const fbEmoji = document.getElementById('quiz-fb-emoji');
+            const fbTitle = document.getElementById('quiz-fb-title');
+            const fbExplain = document.getElementById('quiz-fb-explain');
+
+            fbBox.classList.remove('hidden');
+
+            if (isCorrect) {
+                qState.score++;
+                document.getElementById('quiz-score-live').textContent = qState.score;
+                SoundFX.playCorrect();
+                fbBox.className = 'rounded-2xl p-3 border-2 flex items-center justify-between gap-3 bg-emerald-50 border-emerald-300 text-emerald-900 animate-pop';
+                fbEmoji.textContent = '🌟';
+                fbTitle.textContent = 'Tahniah! Jawapan Tepat!';
+                fbExplain.textContent = item.explain;
+            } else {
+                SoundFX.playWrong();
+                fbBox.className = 'rounded-2xl p-3 border-2 flex items-center justify-between gap-3 bg-rose-50 border-rose-300 text-rose-900 animate-pop';
+                fbEmoji.textContent = '💡';
+                fbTitle.textContent = `Hampir tepat! Jawapan sebenar: ${item.options[item.ans]}`;
+                fbExplain.textContent = `Jalan kira: ${item.explain}`;
+            }
+
+            const btnNext = document.getElementById('btn-next-question');
+            btnNext.textContent = qState.index === qState.questions.length - 1 ? 'Lihat Keputusan 🏆' : 'Seterusnya ➜';
+        }
+
+        function nextQuizStep() {
+            SoundFX.playClick();
+            const qState = GameState.currentQuiz;
+            if (!qState) return;
+
+            qState.index++;
+            if (qState.index < qState.questions.length) {
+                renderQuizQuestion();
+            } else {
+                // Tamat Kuiz!
+                document.getElementById('quiz-modal').classList.add('hidden');
+                const chapter = qState.chapter;
+                const score = qState.score;
+                const passed = score >= 3; // Lulus jika sekurang-kurangnya 3/5 betul
+                const rewardStars = score + (passed ? 3 : 1);
+
+                GameState.stars += rewardStars;
+                if (passed) {
+                    GameState.completedChapters.add(chapter.id);
+                    playerState.celebrateTimer = 3.0;
+                    updateHUD();
+                    playCelebrationCutscene(chapter, score, rewardStars);
+                } else {
+                    updateHUD();
+                    openVictoryModal(chapter, score, rewardStars, false);
+                }
+                GameState.currentQuiz = null;
+            }
+        }
+
+        function openVictoryModal(chapter, score, rewardStars, passed = true) {
+            GameState.mode = 'MODAL';
+            document.getElementById('hud-layer').classList.add('hidden');
+            const modal = document.getElementById('victory-modal');
+            modal.classList.remove('hidden');
+
+            const allDone = GameState.completedChapters.size === 4 && !GameState.finaleShown && passed;
+
+            if (allDone) {
+                GameState.finaleShown = true;
+                document.getElementById('victory-icon').textContent = '👑🏆🎉';
+                document.getElementById('victory-title').textContent = 'JUARA MATEMATIK TAHUN 3!';
+                document.getElementById('victory-desc').textContent = 'Syabas!! Kamu berjaya menamatkan kesemua 4 Bab di Pulau Kira-Kira 3D! Semua haiwan comel sangat bangga dengan kamu!';
+            } else if (passed) {
+                document.getElementById('victory-icon').textContent = '🏆';
+                document.getElementById('victory-title').textContent = `Tahniah! ${chapter.code} Selesai!`;
+                document.getElementById('victory-desc').textContent = `Kamu memperoleh ${chapter.badgeName} daripada ${chapter.npcName}!`;
+            } else {
+                document.getElementById('victory-icon').textContent = '💪';
+                document.getElementById('victory-title').textContent = 'Usaha Yang Bagus!';
+                document.getElementById('victory-desc').textContent = 'Jawab sekurang-kurangnya 3 daripada 5 soalan dengan betul untuk membuka Lencana Bab ini. Cuba lagi ya!';
+            }
+
+            document.getElementById('victory-score').textContent = `${score} / 5`;
+            document.getElementById('victory-reward').textContent = `+${rewardStars} ⭐`;
+        }
+
+        /* ---------------------------------------------------------
+           PETA DUNIA & PILIHAN BAB (TELEPORT CEPAT)
+           --------------------------------------------------------- */
+        function openMapModal() {
+            if (GameState.mode === 'CUTSCENE' || GameState.mode === 'QUIZ') return;
+            GameState.mode = 'MODAL';
+            document.getElementById('hud-layer').classList.add('hidden');
+
+            const grid = document.getElementById('chapter-list-grid');
+            grid.innerHTML = '';
+
+            CHAPTERS.forEach(ch => {
+                const isDone = GameState.completedChapters.has(ch.id);
+                const card = document.createElement('div');
+                card.className = `rounded-2xl border-[3px] p-3 flex flex-col justify-between gap-2 ${isDone ? 'bg-emerald-50 border-emerald-300' : 'bg-white border-sky-200'}`;
+                card.innerHTML = `
+                    <div class="flex items-start gap-2.5">
+                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${ch.colorClass} flex items-center justify-center text-2xl shadow shrink-0">${ch.emoji}</div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-800 text-white">${ch.code}</span>
+                                ${isDone ? '<span class="text-[10px] font-extrabold text-emerald-700">✅ Selesai</span>' : '<span class="text-[10px] font-extrabold text-amber-600">⭐ Misi Aktif</span>'}
+                            </div>
+                            <h4 class="font-cartoon font-bold text-slate-800 text-sm sm:text-base leading-tight mt-0.5">${ch.title}</h4>
+                            <div class="text-[11px] text-slate-500 font-bold">📍 ${ch.zoneName}</div>
+                        </div>
+                    </div>
+                    <button class="btn-cartoon btn-blue w-full py-1.5 text-xs sm:text-sm font-bold">
+                        ✨ Teleport ke ${ch.npcName}
+                    </button>
+                `;
+                card.querySelector('button').onclick = () => {
+                    SoundFX.playClick();
+                    closeMapModal();
+                    playTransition(`Terbang ke ${ch.zoneName}...`, () => {
+                        playerState.pos.set(ch.teleportPos.x, 0, ch.teleportPos.z);
+                        playerGroup.position.copy(playerState.pos);
+                        // Halakan kamera & pemain ke arah NPC bab tersebut
+                        const targetNPC = npcs.find(n => n.chapterId === ch.id);
+                        if (targetNPC) {
+                            const dx = targetNPC.charObj.root.position.x - playerState.pos.x;
+                            const dz = targetNPC.charObj.root.position.z - playerState.pos.z;
+                            playerState.facingAngle = Math.atan2(dx, dz);
+                            camState.yaw = playerState.facingAngle + Math.PI;
+                        }
+                    }, () => {
+                        showToast(`📍 Tiba di ${ch.zoneName}! Tekan INTERAKSI dekat ${ch.npcName}.`);
+                    });
+                };
+                grid.appendChild(card);
+            });
+
+            document.getElementById('map-modal').classList.remove('hidden');
+        }
+
+        function closeMapModal() {
+            document.getElementById('map-modal').classList.add('hidden');
+            GameState.mode = 'PLAYING';
+            document.getElementById('hud-layer').classList.remove('hidden');
+        }
+
+        /* =========================================================
+           7. KAWALAN SENTUHAN (JOYSTICK + SERET KAMERA) & KEYBOARD
+           ========================================================= */
+        function setupControls() {
+            // --- A. JOYSTICK MAYA (TOUCH & MOUSE) ---
+            const joyZone = document.getElementById('joystick-zone');
+            const joyKnob = document.getElementById('joystick-knob');
+            let joyActive = false;
+            let joyPointerId = null;
+            const maxRadius = 40;
+
+            function updateJoystick(clientX, clientY) {
+                const rect = joyZone.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                let dx = clientX - centerX;
+                let dy = clientY - centerY;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist > maxRadius) {
+                    dx = (dx / dist) * maxRadius;
+                    dy = (dy / dist) * maxRadius;
+                }
+
+                joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+                inputState.joyX = dx / maxRadius;
+                inputState.joyY = dy / maxRadius;
+            }
+
+            function resetJoystick() {
+                joyActive = false;
+                joyPointerId = null;
+                joyKnob.style.transform = 'translate(-50%, -50%)';
+                inputState.joyX = 0;
+                inputState.joyY = 0;
+            }
+
+            joyZone.addEventListener('pointerdown', (e) => {
+                e.stopPropagation();
+                SoundFX.init();
+                joyActive = true;
+                joyPointerId = e.pointerId;
+                joyZone.setPointerCapture(e.pointerId);
+                updateJoystick(e.clientX, e.clientY);
+            });
+
+            joyZone.addEventListener('pointermove', (e) => {
+                if (!joyActive || e.pointerId !== joyPointerId) return;
+                updateJoystick(e.clientX, e.clientY);
+            });
+
+            joyZone.addEventListener('pointerup', (e) => {
+                if (e.pointerId === joyPointerId) resetJoystick();
+            });
+            joyZone.addEventListener('pointercancel', resetJoystick);
+
+            // --- B. PUTAR KAMERA (DRAG TETIKUS & SENTUHAN PADA KANVAS) ---
+            const canvasContainer = document.getElementById('game-canvas-container');
+
+            canvasContainer.addEventListener('pointerdown', (e) => {
+                if (GameState.mode !== 'PLAYING') return;
+                camState.isDragging = true;
+                camState.pointerId = e.pointerId;
+                camState.lastPointerX = e.clientX;
+                camState.lastPointerY = e.clientY;
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (!camState.isDragging || e.pointerId !== camState.pointerId) return;
+                if (GameState.mode !== 'PLAYING') return;
+                const dx = e.clientX - camState.lastPointerX;
+                const dy = e.clientY - camState.lastPointerY;
+                camState.lastPointerX = e.clientX;
+                camState.lastPointerY = e.clientY;
+
+                camState.yaw -= dx * 0.0065;
+                camState.pitch = Math.max(0.18, Math.min(0.95, camState.pitch + dy * 0.0045));
+            });
+
+            window.addEventListener('pointerup', (e) => {
+                if (e.pointerId === camState.pointerId) {
+                    camState.isDragging = false;
+                    camState.pointerId = null;
+                }
+            });
+
+            // Sokongan tambahan mousedown/mousemove/mouseup untuk keserasian desktop
+            canvasContainer.addEventListener('mousedown', (e) => {
+                if (GameState.mode !== 'PLAYING') return;
+                camState.isDragging = true;
+                camState.lastPointerX = e.clientX;
+                camState.lastPointerY = e.clientY;
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (!camState.isDragging || camState.pointerId !== null) return;
+                if (GameState.mode !== 'PLAYING') return;
+                const dx = e.clientX - camState.lastPointerX;
+                const dy = e.clientY - camState.lastPointerY;
+                camState.lastPointerX = e.clientX;
+                camState.lastPointerY = e.clientY;
+                camState.yaw -= dx * 0.006;
+                camState.pitch = Math.max(0.18, Math.min(0.95, camState.pitch + dy * 0.004));
+            });
+            window.addEventListener('mouseup', () => {
+                camState.isDragging = false;
+                camState.pointerId = null;
+            });
+
+            // --- C. KAWALAN PAPAN KEKUNCI (WASD / ARROWS / SPACE / E) ---
+            window.addEventListener('keydown', (e) => {
+                inputState.keys[e.code] = true;
+                if (GameState.mode === 'PLAYING') {
+                    if (e.code === 'Space') triggerJump();
+                    if (e.code === 'KeyE' || e.code === 'Enter') interactWithNearbyNPC();
+                }
+            });
+            window.addEventListener('keyup', (e) => {
+                inputState.keys[e.code] = false;
+            });
+
+            // --- D. BUTANG UI ---
+            document.getElementById('btn-jump').addEventListener('click', () => {
+                SoundFX.init();
+                triggerJump();
+            });
+
+            document.getElementById('btn-interact').addEventListener('click', () => {
+                SoundFX.init();
+                interactWithNearbyNPC();
+            });
+
+            document.getElementById('btn-start-game').addEventListener('click', () => {
+                SoundFX.init();
+                SoundFX.playFanfare();
+                playTransition('Menuju ke Pulau Kira-Kira...', () => {
+                    document.getElementById('title-screen').classList.add('hidden');
+                }, () => {
+                    playIntroCutscene();
+                });
+            });
+
+            document.getElementById('btn-skip-cutscene').addEventListener('click', () => {
+                SoundFX.playClick();
+                finishCutscene();
+            });
+
+            document.getElementById('btn-hud-sound').addEventListener('click', () => {
+                SoundFX.init();
+                SoundFX.toggle();
+            });
+
+            document.getElementById('btn-title-sound').addEventListener('click', () => {
+                SoundFX.init();
+                SoundFX.toggle();
+            });
+
+            document.getElementById('btn-open-chapters').addEventListener('click', () => {
+                SoundFX.playClick();
+                openMapModal();
+            });
+
+            document.getElementById('btn-hud-map').addEventListener('click', () => {
+                SoundFX.playClick();
+                openMapModal();
+            });
+
+            document.getElementById('btn-close-map').addEventListener('click', () => {
+                SoundFX.playClick();
+                closeMapModal();
+            });
+
+            document.getElementById('btn-quit-quiz').addEventListener('click', () => {
+                SoundFX.playClick();
+                document.getElementById('quiz-modal').classList.add('hidden');
+                GameState.currentQuiz = null;
+                GameState.mode = 'PLAYING';
+                document.getElementById('hud-layer').classList.remove('hidden');
+            });
+
+            document.getElementById('btn-next-question').addEventListener('click', nextQuizStep);
+
+            document.getElementById('btn-victory-continue').addEventListener('click', () => {
+                SoundFX.playClick();
+                document.getElementById('victory-modal').classList.add('hidden');
+                GameState.mode = 'PLAYING';
+                document.getElementById('hud-layer').classList.remove('hidden');
+            });
+
+            document.getElementById('btn-bypass-portrait').addEventListener('click', () => {
+                document.body.classList.add('bypass-portrait');
+                handleResize();
+            });
+        }
+
+        function triggerJump() {
+            if (GameState.mode !== 'PLAYING') return;
+            if (playerState.isGrounded) {
+                playerState.velY = 9.5;
+                playerState.isGrounded = false;
+                SoundFX.playJump();
+                spawnBurstParticles(playerState.pos.clone().add(new THREE.Vector3(0, 0.2, 0)), 0xffffff, 6);
+            }
+        }
+
+        /* =========================================================
+           8. GELUNG ANIMASI UTAMA (GAME LOOP)
+           ========================================================= */
+        function updatePlayer(dt, elapsed) {
+            // Gabung input joystick & keyboard
+            let moveX = inputState.joyX;
+            let moveZ = inputState.joyY;
+
+            if (inputState.keys['KeyW'] || inputState.keys['ArrowUp']) moveZ -= 1;
+            if (inputState.keys['KeyS'] || inputState.keys['ArrowDown']) moveZ += 1;
+            if (inputState.keys['KeyA'] || inputState.keys['ArrowLeft']) moveX -= 1;
+            if (inputState.keys['KeyD'] || inputState.keys['ArrowRight']) moveX += 1;
+
+            const mag = Math.hypot(moveX, moveZ);
+            if (mag > 1) {
+                moveX /= mag;
+                moveZ /= mag;
+            }
+
+            if (GameState.mode === 'PLAYING' && mag > 0.12) {
+                playerState.isMoving = true;
+                // Arah relatif kepada sudut kamera
+                const sinY = Math.sin(camState.yaw);
+                const cosY = Math.cos(camState.yaw);
+
+                const worldDirX = moveX * cosY + moveZ * sinY;
+                const worldDirZ = -moveX * sinY + moveZ * cosY;
+
+                const nextX = playerState.pos.x + worldDirX * playerState.speed * dt;
+                const nextZ = playerState.pos.z + worldDirZ * playerState.speed * dt;
+
+                playerState.pos.x = nextX;
+                playerState.pos.z = nextZ;
+
+                // Hadkan supaya kekal di atas pulau
+                const distFromCenter = Math.hypot(playerState.pos.x, playerState.pos.z);
+                if (distFromCenter > islandRadius - 1.5) {
+                    const clampRatio = (islandRadius - 1.5) / distFromCenter;
+                    playerState.pos.x *= clampRatio;
+                    playerState.pos.z *= clampRatio;
+                }
+
+                // Tolakan lembut bagi halangan (pokok, rumah, air pancut)
+                for (let i = 0; i < obstacles.length; i++) {
+                    const ob = obstacles[i];
+                    const dx = playerState.pos.x - ob.x;
+                    const dz = playerState.pos.z - ob.z;
+                    const d = Math.hypot(dx, dz);
+                    const minD = ob.r + 0.65;
+                    if (d < minD && d > 0.001) {
+                        playerState.pos.x = ob.x + (dx / d) * minD;
+                        playerState.pos.z = ob.z + (dz / d) * minD;
+                    }
+                }
+
+                // Pusingkan watak secara lancar ke arah pergerakan
+                const targetAngle = Math.atan2(worldDirX, worldDirZ);
+                let diff = targetAngle - playerState.facingAngle;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                playerState.facingAngle += diff * Math.min(1, dt * 12);
+
+                playerState.walkPhase += dt * 11 * Math.max(0.5, mag);
+            } else {
+                playerState.isMoving = false;
+            }
+
+            // Fizik Lompatan & Graviti
+            if (!playerState.isGrounded) {
+                playerState.velY -= 25 * dt;
+                playerState.pos.y += playerState.velY * dt;
+                if (playerState.pos.y <= 0) {
+                    playerState.pos.y = 0;
+                    playerState.velY = 0;
+                    playerState.isGrounded = true;
+                }
+            }
+
+            // Kemas kini posisi & animasi anggota badan pemain
+            playerGroup.position.copy(playerState.pos);
+            playerGroup.rotation.y = playerState.facingAngle;
+
+            if (playerState.celebrateTimer > 0) {
+                playerState.celebrateTimer -= dt;
+                playerParts.bodyPivot.position.y = Math.abs(Math.sin(elapsed * 12)) * 0.5;
+                playerParts.armL.rotation.z = -2.4;
+                playerParts.armR.rotation.z = 2.4;
+            } else if (playerState.isMoving) {
+                const swing = Math.sin(playerState.walkPhase);
+                playerParts.legL.rotation.x = swing * 0.7;
+                playerParts.legR.rotation.x = -swing * 0.7;
+                playerParts.armL.rotation.x = -swing * 0.65;
+                playerParts.armR.rotation.x = swing * 0.65;
+                playerParts.armL.rotation.z = 0;
+                playerParts.armR.rotation.z = 0;
+                playerParts.bodyPivot.position.y = Math.abs(swing) * 0.14;
+                playerParts.headGroup.rotation.z = swing * 0.06;
+            } else {
+                // Animasi bernafas lembut bila berdiri
+                playerParts.legL.rotation.x *= 0.85;
+                playerParts.legR.rotation.x *= 0.85;
+                playerParts.armL.rotation.x *= 0.85;
+                playerParts.armR.rotation.x *= 0.85;
+                playerParts.armL.rotation.z = Math.sin(elapsed * 2.5) * 0.05;
+                playerParts.armR.rotation.z = -Math.sin(elapsed * 2.5) * 0.05;
+                playerParts.bodyPivot.position.y = Math.sin(elapsed * 3) * 0.04;
+                playerParts.headGroup.rotation.z = 0;
+            }
+
+            // Kemas kini Nama Zon Semasa pada HUD
+            updateCurrentZoneLabel();
+
+            // Kemas kini Anak Panah Penunjuk Arah Misi (Waypoint)
+            const targetNPC = npcs.find(n => n.chapterId === GameState.activeChapterId);
+            if (targetNPC && GameState.completedChapters.size < 4 && GameState.mode === 'PLAYING') {
+                waypointArrow.visible = true;
+                const dx = targetNPC.charObj.root.position.x - playerState.pos.x;
+                const dz = targetNPC.charObj.root.position.z - playerState.pos.z;
+                const worldAngle = Math.atan2(dx, dz);
+                waypointArrow.rotation.y = worldAngle - playerState.facingAngle;
+                waypointArrow.position.y = 3.35 + Math.sin(elapsed * 5) * 0.15;
+            } else {
+                waypointArrow.visible = false;
+            }
+        }
+
+        function updateCurrentZoneLabel() {
+            const x = playerState.pos.x;
+            const z = playerState.pos.z;
+            let zone = 'Dataran Utama';
+            if (z < -14) zone = 'Hutan Ceria (Bab 1)';
+            else if (x > 14) zone = 'Teluk Bintang (Bab 2)';
+            else if (x < -14) zone = 'Kampung Pelangi (Bab 3)';
+            else if (z > 14) zone = 'Taman Kristal (Bab 4)';
+            const el = document.getElementById('hud-zone-name');
+            if (el) el.textContent = zone;
+        }
+
+        function updateNPCsAndInteractions(dt, elapsed) {
+            let closest = null;
+            let closestDist = 4.6; // jarak interaksi mesra
+
+            npcs.forEach((npc, idx) => {
+                // Animasi terapung/melambai lembut NPC
+                const bob = Math.sin(elapsed * 2.8 + idx) * 0.08;
+                npc.charObj.bodyPivot.position.y = bob;
+                npc.charObj.armR.rotation.z = 0.25 + Math.sin(elapsed * 4 + idx) * 0.2;
+                npc.marker.rotation.y += dt * 2.2;
+                npc.marker.position.y = 3.45 + Math.sin(elapsed * 3.5 + idx) * 0.18;
+
+                const d = playerState.pos.distanceTo(npc.charObj.root.position);
+                if (d < closestDist) {
+                    closestDist = d;
+                    closest = npc;
+                }
+            });
+
+            GameState.nearbyNPC = closest;
+
+            // Kemas kini Butang INTERAKSI di HUD
+            const btnInteract = document.getElementById('btn-interact');
+            const banner = document.getElementById('nearby-banner');
+            const npcNameSpan = document.getElementById('nearby-npc-name');
+
+            if (closest && GameState.mode === 'PLAYING') {
+                btnInteract.classList.remove('opacity-65');
+                btnInteract.classList.add('animate-pulse-glow');
+                banner.classList.remove('hidden');
+                npcNameSpan.textContent = closest.name;
+                document.getElementById('interact-icon').textContent = closest.emoji;
+            } else {
+                btnInteract.classList.add('opacity-65');
+                btnInteract.classList.remove('animate-pulse-glow');
+                banner.classList.add('hidden');
+                document.getElementById('interact-icon').textContent = '💬';
+            }
+        }
+
+        function updateWorldObjects(dt, elapsed) {
+            // Putar bintang di atas air pancut
+            const fStar = scene.getObjectByName('fountainStar');
+            if (fStar) {
+                fStar.rotation.y += dt * 1.4;
+                fStar.position.y = 3.1 + Math.sin(elapsed * 2.5) * 0.2;
+            }
+
+            // Gerakkan awan gebu perlahan
+            clouds.forEach(c => {
+                c.userData.angle += c.userData.speed * dt;
+                c.position.x = Math.cos(c.userData.angle) * c.userData.radius;
+                c.position.z = Math.sin(c.userData.angle) * c.userData.radius;
+            });
+
+            // Riak lembut lautan
+            if (waterMesh) {
+                waterMesh.position.y = -1.25 + Math.sin(elapsed * 1.5) * 0.12;
+            }
+
+            // Bintang Ilmu yang boleh dikutip di dunia terbuka
+            floatingStars.forEach((st, idx) => {
+                if (st.userData.collected) return;
+                st.children[0].rotation.y += dt * 2.4;
+                st.children[0].position.y = Math.sin(elapsed * 3.2 + idx) * 0.22;
+
+                if (GameState.mode === 'PLAYING') {
+                    const dist = Math.hypot(
+                        playerState.pos.x - st.position.x,
+                        playerState.pos.z - st.position.z
+                    );
+                    if (dist < 1.85) {
+                        st.userData.collected = true;
+                        st.visible = false;
+                        GameState.stars += 1;
+                        SoundFX.playStar();
+                        spawnBurstParticles(st.position.clone(), 0xfacc15, 14);
+                        updateHUD();
+                        showToast('⭐ Jumpa Bintang Ilmu Tersembunyi! (+1 ⭐)');
+                    }
+                }
+            });
+
+            // Kemas kini partikel 3D
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.userData.life -= dt;
+                p.userData.vy -= 14 * dt;
+                p.position.x += p.userData.vx * dt;
+                p.position.y += p.userData.vy * dt;
+                p.position.z += p.userData.vz * dt;
+                p.scale.setScalar(Math.max(0.01, p.userData.life));
+
+                if (p.userData.life <= 0) {
+                    scene.remove(p);
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        function updateCamera(dt, elapsed) {
+            if (GameState.mode === 'TITLE') {
+                // Kamera mengelilingi pulau dengan indah semasa di Skrin Utama
+                const ang = elapsed * 0.18;
+                camera.position.set(Math.cos(ang) * 34, 18, Math.sin(ang) * 34);
+                camera.lookAt(0, 2, 0);
+                return;
+            }
+
+            if (GameState.mode === 'CUTSCENE' && cutsceneData) {
+                const shot = cutsceneData.shots[cutsceneData.index];
+                cutsceneData.elapsed += dt;
+                const t = Math.min(1, cutsceneData.elapsed / shot.duration);
+                // Smoothstep easing untuk pergerakan sinematik yang lembut
+                const smooth = t * t * (3 - 2 * t);
+
+                camera.position.lerpVectors(shot.fromPos, shot.toPos, smooth);
+                const lookTarget = new THREE.Vector3().lerpVectors(shot.fromLook, shot.toLook, smooth);
+                camera.lookAt(lookTarget);
+
+                if (cutsceneData.elapsed >= shot.duration) {
+                    cutsceneData.index++;
+                    cutsceneData.elapsed = 0;
+                    if (cutsceneData.index >= cutsceneData.shots.length) {
+                        finishCutscene();
+                    } else {
+                        applyCutsceneShotUI(cutsceneData.shots[cutsceneData.index]);
+                    }
+                }
+                return;
+            }
+
+            if (GameState.mode === 'DIALOGUE' && GameState.currentDialogueNPC) {
+                // Kamera Zoom-In Sinematik semasa bercakap dengan NPC
+                const npcPos = GameState.currentDialogueNPC.charObj.root.position;
+                const mid = playerState.pos.clone().lerp(npcPos, 0.55);
+                const dir = playerState.pos.clone().sub(npcPos).normalize();
+                const side = new THREE.Vector3(-dir.z, 0, dir.x);
+
+                const desiredPos = mid.clone()
+                    .add(dir.multiplyScalar(4.8))
+                    .add(side.multiplyScalar(3.2))
+                    .add(new THREE.Vector3(0, 3.0, 0));
+
+                camState.currentPos.lerp(desiredPos, Math.min(1, dt * 5));
+                camState.currentLook.lerp(mid.clone().add(new THREE.Vector3(0, 1.5, 0)), Math.min(1, dt * 6));
+                camera.position.copy(camState.currentPos);
+                camera.lookAt(camState.currentLook);
+                return;
+            }
+
+            // Kamera Mengikut Pemain (Third-Person Open World)
+            const horizDist = camState.distance * Math.cos(camState.pitch);
+            const vertDist = camState.distance * Math.sin(camState.pitch);
+
+            const targetCamPos = new THREE.Vector3(
+                playerState.pos.x + Math.sin(camState.yaw) * horizDist,
+                playerState.pos.y + vertDist + 1.8,
+                playerState.pos.z + Math.cos(camState.yaw) * horizDist
+            );
+
+            const targetLook = new THREE.Vector3(
+                playerState.pos.x,
+                playerState.pos.y + 1.65,
+                playerState.pos.z
+            );
+
+            camState.currentPos.lerp(targetCamPos, Math.min(1, dt * 8));
+            camState.currentLook.lerp(targetLook, Math.min(1, dt * 10));
+
+            camera.position.copy(camState.currentPos);
+            camera.lookAt(camState.currentLook);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            try {
+                const dt = Math.min(clock.getDelta(), 0.05);
+                const elapsed = clock.elapsedTime;
+
+                updatePlayer(dt, elapsed);
+                updateNPCsAndInteractions(dt, elapsed);
+                updateWorldObjects(dt, elapsed);
+                updateCamera(dt, elapsed);
+
+                renderer.render(scene, camera);
+            } catch (err) {
+                console.error('Render loop error:', err);
+            }
+        }
+
+        /* =========================================================
+           9. INISIALISASI THREE.JS & RESPONSIF LANDSCAPE
+           ========================================================= */
+        function handleResize() {
+            if (!renderer || !camera) return;
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        }
+
+        function initGame() {
+            try {
+                const container = document.getElementById('game-canvas-container');
+                clock = new THREE.Clock();
+
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x7dd3fc);
+                scene.fog = new THREE.Fog(0xbae6fd, 55, 145);
+
+                camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 250);
+                camera.position.set(0, 18, 34);
+
+                renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                container.appendChild(renderer.domElement);
+
+                // Pencahayaan Cerah Kartun (Hemisphere + Matahari Hangat)
+                const hemiLight = new THREE.HemisphereLight(0xffffff, 0x86efac, 0.85);
+                hemiLight.position.set(0, 50, 0);
+                scene.add(hemiLight);
+
+                const sunLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
+                sunLight.position.set(28, 46, 24);
+                sunLight.castShadow = true;
+                sunLight.shadow.mapSize.width = 1024;
+                sunLight.shadow.mapSize.height = 1024;
+                sunLight.shadow.camera.near = 10;
+                sunLight.shadow.camera.far = 120;
+                const d = 48;
+                sunLight.shadow.camera.left = -d;
+                sunLight.shadow.camera.right = d;
+                sunLight.shadow.camera.top = d;
+                sunLight.shadow.camera.bottom = -d;
+                scene.add(sunLight);
+
+                // Bina Dunia, NPC & Pemain
+                buildWorld();
+                spawnNPCs();
+                spawnPlayer();
+                setupControls();
+                updateHUD();
+
+                window.addEventListener('resize', handleResize);
+                window.addEventListener('orientationchange', () => setTimeout(handleResize, 200));
+
+                // Mula gelung animasi selepas window.onload
+                animate();
+            } catch (err) {
+                console.error('Gagal memulakan enjin 3D:', err);
+            }
+        }
+
+        window.onload = function() {
+            initGame();
+        };
+    })();
+    </script>
+</body>
+</html>
